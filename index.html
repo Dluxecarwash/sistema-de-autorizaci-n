@@ -1,0 +1,4046 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA DE AUTORIZACION</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            text-transform: uppercase;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .btn-header {
+            background-color: #e67e22;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-header:hover {
+            background-color: #d35400;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background-color: #ecf0f1;
+            overflow: hidden;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .tab {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            background-color: #bdc3c7;
+            color: #2c3e50;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-align: center;
+            flex: 1;
+            text-transform: uppercase;
+        }
+        
+        .tab.active {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .tab:hover:not(.active) {
+            background-color: #95a5a6;
+        }
+
+        .tab.tab-particiones {
+            background-color: #8e44ad;
+            color: white;
+        }
+
+        .tab.tab-particiones.active {
+            background-color: #6c3483;
+            color: white;
+        }
+
+        .tab.tab-particiones:hover:not(.active) {
+            background-color: #7d3c98;
+        }
+
+        .tab.tab-visualizacion {
+            background-color: #16a085;
+            color: white;
+        }
+
+        .tab.tab-visualizacion.active {
+            background-color: #117a65;
+            color: white;
+        }
+
+        .tab.tab-visualizacion:hover:not(.active) {
+            background-color: #138d75;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+        }
+        
+        .card-title {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #3498db;
+            text-transform: uppercase;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+            text-transform: uppercase;
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+            text-transform: uppercase;
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .signature-container {
+            border: 1px dashed #7f8c8d;
+            height: 150px;
+            border-radius: 4px;
+            margin-top: 1rem;
+            position: relative;
+            background-color: #f9f9f9;
+        }
+        
+        .signature-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #95a5a6;
+            font-style: italic;
+            text-transform: none;
+        }
+        
+        .signature-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+            cursor: crosshair;
+        }
+        
+        .signature-controls {
+            margin-top: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .btn-success {
+            background-color: #27ae60;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #219955;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background-color: #d68910;
+        }
+        
+        .btn-info {
+            background-color: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background-color: #138496;
+        }
+
+        .btn-purple {
+            background-color: #8e44ad;
+            color: white;
+        }
+
+        .btn-purple:hover {
+            background-color: #6c3483;
+        }
+        
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+
+        .loading-bar-container {
+            display: none;
+            margin-top: 1rem;
+            background-color: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 10px;
+            width: 100%;
+        }
+
+        .loading-bar-container.active {
+            display: block;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            width: 40%;
+            background-color: #27ae60;
+            border-radius: 4px;
+            animation: loadingBarMove 1.1s ease-in-out infinite;
+        }
+
+        @keyframes loadingBarMove {
+            0%   { margin-left: -40%; }
+            100% { margin-left: 100%; }
+        }
+
+        .loading-bar-text {
+            margin-top: 0.5rem;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #27ae60;
+            text-transform: uppercase;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #3498db;
+        }
+
+        .filter-select, .filter-input, .fecha-filter {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+            text-transform: uppercase;
+        }
+
+        .filter-select:focus, .filter-input:focus, .fecha-filter:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+            background-color: white;
+        }
+
+        .filter-select:hover, .filter-input:hover, .fecha-filter:hover {
+            border-color: #3498db;
+        }
+
+        .filter-select.active-filter, .filter-input.active-filter, .fecha-filter.active-filter {
+            border-color: #27ae60;
+            background-color: #f8fff9;
+        }
+
+        .fecha-range-group {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .fecha-range-inputs {
+            display: flex;
+            gap: 0.5rem;
+            flex: 1;
+        }
+
+        .fecha-range-inputs > div {
+            flex: 1;
+        }
+
+        .fecha-range-inputs label {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            font-weight: normal;
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .quick-filters {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 600px;
+            margin-top: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        table {
+            width: 100%;
+            table-layout: auto;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        th {
+            background-color: #2c3e50;
+            color: white;
+            padding: 0.45rem 0.4rem;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        td {
+            padding: 0.35rem 0.4rem;
+            border-bottom: 1px solid #eee;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            line-height: 1.25;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: normal;
+            vertical-align: middle;
+        }
+
+        #authorizations-table th:nth-child(1), #authorizations-table td:nth-child(1) { width: 6%; }
+        #authorizations-table th:nth-child(2), #authorizations-table td:nth-child(2) { width: 8%; }
+        #authorizations-table th:nth-child(3), #authorizations-table td:nth-child(3) { width: 10%; }
+        #authorizations-table th:nth-child(4), #authorizations-table td:nth-child(4) { width: 11%; }
+        #authorizations-table th:nth-child(5), #authorizations-table td:nth-child(5) { width: 11%; }
+        #authorizations-table th:nth-child(6), #authorizations-table td:nth-child(6) { width: 15%; }
+        #authorizations-table th:nth-child(7), #authorizations-table td:nth-child(7) { width: 10%; }
+        #authorizations-table th:nth-child(8), #authorizations-table td:nth-child(8) { width: 9%; }
+        #authorizations-table th:nth-child(9), #authorizations-table td:nth-child(9) { white-space: nowrap; }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .folio-cell {
+            font-weight: bold;
+            color: #3498db;
+            font-size: 0.9rem;
+        }
+        
+        .action-cell {
+            text-align: center;
+            white-space: nowrap;
+            display: flex;
+            flex-wrap: nowrap;
+            justify-content: center;
+            align-items: center;
+            gap: 3px;
+        }
+        
+        .view-btn, .delete-btn, .edit-btn, .attend-btn, .edit-costo-btn, .save-costo-btn, .cancel-costo-btn {
+            border: none;
+            padding: 0.25rem 0.45rem;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 0.68rem;
+            margin: 0;
+            white-space: nowrap;
+            flex-shrink: 0;
+            text-transform: uppercase;
+        }
+        
+        .view-btn { background-color: #3498db; color: white; }
+        .view-btn:hover { background-color: #2980b9; }
+        .edit-btn { background-color: #f39c12; color: white; }
+        .edit-btn:hover { background-color: #d68910; }
+        .attend-btn { background-color: #27ae60; color: white; }
+        .attend-btn:hover { background-color: #219955; }
+        .edit-costo-btn { background-color: #9b59b6; color: white; }
+        .edit-costo-btn:hover { background-color: #8e44ad; }
+        .save-costo-btn { background-color: #27ae60; color: white; }
+        .save-costo-btn:hover { background-color: #219955; }
+        .cancel-costo-btn { background-color: #95a5a6; color: white; }
+        .cancel-costo-btn:hover { background-color: #7f8c8d; }
+        .delete-btn { background-color: #e74c3c; color: white; }
+        .delete-btn:hover { background-color: #c0392b; }
+
+        .viz-view-btn {
+            border: none;
+            padding: 0.3rem 0.6rem;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            text-transform: uppercase;
+            background-color: #3498db;
+            color: white;
+        }
+
+        .viz-view-btn:hover { background-color: #2980b9; }
+        
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: #7f8c8d;
+            font-style: italic;
+            text-transform: uppercase;
+        }
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: none;
+            text-transform: uppercase;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-title {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        
+        .document-modal {
+            max-width: 8.5in !important;
+            max-height: 90vh !important;
+            overflow-y: auto;
+            padding: 0 !important;
+            background-color: white;
+        }
+        
+        #document-content {
+            width: 100%;
+            min-height: 11in;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            padding: 0.5in;
+            box-sizing: border-box;
+        }
+        
+        .document-actions {
+            text-align: center;
+            margin-top: 2rem;
+            padding-bottom: 1rem;
+        }
+        
+        .custom-option-container {
+            margin-top: 0.5rem;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin-top: 1rem;
+        }
+        
+        .checkbox-container input[type="checkbox"] {
+            width: auto;
+            margin-right: 0.5rem;
+        }
+        
+        .attended-badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            background-color: #27ae60;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .not-attended-badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            background-color: #e74c3c;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-cell {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        
+        .costo-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background-color: #f8f9fa;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            border-left: 3px solid #e74c3c;
+            font-size: 0.75rem;
+        }
+        
+        .costo-edit-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            background-color: #fff3cd;
+            padding: 0.5rem;
+            border-radius: 4px;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .costo-edit-input {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        .costo-edit-input input {
+            flex: 1;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        
+        .costo-edit-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #3498db;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 0 1rem;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+        }
+        
+        .total-costo { color: #e74c3c; }
+        
+        .filter-summary {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            padding: 0.5rem;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            border-left: 3px solid #3498db;
+            text-transform: uppercase;
+        }
+        
+        .filter-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+        }
+
+        /* =============================================
+           VISTA AGRUPADA — FIX PRINCIPAL
+           Usar display:none en lugar de max-height
+           para evitar que registros queden ocultos
+           ============================================= */
+        .view-controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 1rem;
+            gap: 0.5rem;
+        }
+        
+        .btn-view-toggle {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            border: 2px solid #bdc3c7;
+            padding: 0.6rem 1.2rem;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-view-toggle:hover {
+            background-color: #d5dbdb;
+            border-color: #95a5a6;
+        }
+        
+        .btn-view-toggle.active-view {
+            background-color: #3498db;
+            color: white;
+            border-color: #2980b9;
+        }
+
+        .year-group {
+            margin-bottom: 1.5rem;
+            border: 1px solid #bdc3c7;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .year-header {
+            background-color: #34495e;
+            color: white;
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: background-color 0.3s;
+            user-select: none;
+        }
+
+        .year-header:hover { background-color: #2c3e50; }
+
+        .year-header .arrow {
+            transition: transform 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .year-header.collapsed .arrow {
+            transform: rotate(-90deg);
+        }
+
+        /* FIX: display en lugar de max-height */
+        .year-content {
+            background-color: #f8f9fa;
+        }
+
+        .year-content.collapsed {
+            display: none;
+        }
+
+        .month-group {
+            margin: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: white;
+        }
+
+        /* Último month-group sin margen inferior extra */
+        .month-group:last-child {
+            margin-bottom: 0.5rem;
+        }
+
+        .month-header {
+            background-color: #ecf0f1;
+            padding: 0.8rem 1.2rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #2c3e50;
+            transition: background-color 0.2s;
+            border-left: 4px solid #3498db;
+            user-select: none;
+        }
+
+        .month-header:hover { background-color: #d5dbdb; }
+
+        .month-header .arrow {
+            transition: transform 0.3s;
+        }
+
+        .month-header.collapsed .arrow {
+            transform: rotate(-90deg);
+        }
+
+        /* FIX: display en lugar de max-height */
+        .month-content {
+            /* sin restricción de altura */
+        }
+
+        .month-content.collapsed {
+            display: none;
+        }
+
+        .grouped-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        .grouped-table th {
+            background-color: #bdc3c7;
+            color: #2c3e50;
+            padding: 0.6rem;
+            font-size: 0.9rem;
+            position: sticky;
+            top: 0;
+        }
+
+        .grouped-table td {
+            padding: 0.5rem 0.6rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .grouped-table tr:hover td {
+            background-color: #f0f7ff;
+        }
+
+        /* Contador de documentos por mes */
+        .month-count-badge {
+            background-color: #3498db;
+            color: white;
+            padding: 0.15rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 0.5rem;
+        }
+
+        /* =============================================
+           PARTICIONES
+           ============================================= */
+        .particiones-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .particion-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        .particion-card-header {
+            padding: 0.85rem 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .particion-card-header.color-sucursal  { background-color: #2c3e50; color: white; border-bottom: 3px solid #3498db; }
+        .particion-card-header.color-motivo    { background-color: #16a085; color: white; border-bottom: 3px solid #1abc9c; }
+        .particion-card-header.color-yo        { background-color: #8e44ad; color: white; border-bottom: 3px solid #9b59b6; }
+        .particion-card-header.color-autorizacion { background-color: #d35400; color: white; border-bottom: 3px solid #e67e22; }
+        .particion-card-header.color-accion    { background-color: #c0392b; color: white; border-bottom: 3px solid #e74c3c; }
+
+        .particion-card-body { padding: 1rem; }
+
+        .particion-items-list {
+            list-style: none;
+            margin: 0; padding: 0;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .particion-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.4rem 0.6rem;
+            border-radius: 4px;
+            margin-bottom: 0.3rem;
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            gap: 0.5rem;
+        }
+
+        .particion-item:hover { background-color: #eaf4ff; border-color: #3498db; }
+
+        .particion-item-text { flex: 1; word-break: break-word; }
+
+        .particion-item-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
+
+        .particion-item-editing {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex: 1;
+        }
+
+        .particion-item-editing input {
+            flex: 1;
+            padding: 0.3rem 0.5rem;
+            border: 1px solid #3498db;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            background-color: #fff;
+        }
+
+        .btn-icon-sm {
+            border: none;
+            width: 28px; height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .btn-edit-item   { background-color: #f39c12; color: white; }
+        .btn-edit-item:hover { background-color: #d68910; }
+        .btn-delete-item { background-color: #e74c3c; color: white; }
+        .btn-delete-item:hover { background-color: #c0392b; }
+        .btn-save-item   { background-color: #27ae60; color: white; }
+        .btn-save-item:hover { background-color: #219955; }
+        .btn-cancel-item { background-color: #95a5a6; color: white; }
+        .btn-cancel-item:hover { background-color: #7f8c8d; }
+
+        .particion-add-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px dashed #ddd;
+        }
+
+        .particion-add-form input {
+            flex: 1;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .particion-add-form input:focus {
+            outline: none;
+            border-color: #8e44ad;
+        }
+
+        .btn-add-item {
+            background-color: #8e44ad;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            white-space: nowrap;
+            transition: background-color 0.2s;
+        }
+
+        .btn-add-item:hover { background-color: #6c3483; }
+
+        .particion-item-special {
+            background-color: #fef9e7;
+            border-color: #f39c12;
+            font-style: italic;
+        }
+
+        .particion-item-special .particion-item-text::before {
+            content: "⚙ ";
+            font-style: normal;
+        }
+
+        .particion-badge {
+            background-color: rgba(255,255,255,0.25);
+            padding: 0.15rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.8rem;
+        }
+
+        .particion-info-banner {
+            background-color: #eaf2ff;
+            border: 1px solid #3498db;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.5rem;
+            color: #2c3e50;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .particion-save-all-bar {
+            position: sticky;
+            bottom: 0;
+            background-color: white;
+            border-top: 2px solid #8e44ad;
+            padding: 1rem 0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            z-index: 10;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.08);
+        }
+
+        .particion-alert {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: none;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+        
+        /* Purga de autorizaciones por fecha */
+        .purge-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 1rem; }
+        .purge-row .form-group { margin-bottom: 0; min-width: 160px; }
+        .purge-table-wrap { max-height: 380px; overflow: auto; border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 1rem; }
+        .purge-table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .purge-table-wrap th { background: #c0392b; color: #fff; padding: 0.6rem; text-align: left; position: sticky; top: 0; }
+        .purge-table-wrap td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #eee; text-transform: uppercase; }
+        .purge-table-wrap tr.purge-selected td { background: #fdecea; }
+        .purge-table-wrap input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .purge-summary { font-weight: 700; text-transform: uppercase; color: #2c3e50; margin-bottom: 0.75rem; }
+        .purge-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
+        .purge-alert { display: none; padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; text-transform: uppercase; font-size: 0.9rem; }
+        .purge-alert.ok { display: block; background: #d4edda; color: #155724; }
+        .purge-alert.err { display: block; background: #f8d7da; color: #721c24; }
+        .purge-badge-pend { color: #c0392b; font-weight: 700; }
+
+        @media print {
+            .modal-overlay {
+                background-color: white !important;
+                position: static !important;
+                display: block !important;
+            }
+            .modal {
+                box-shadow: none !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+            }
+            .document-actions, .no-print, .header, .nav-tabs, .container {
+                display: none !important;
+            }
+            #document-modal {
+                position: absolute !important;
+                left: 0 !important; top: 0 !important;
+                width: 100% !important; height: 100% !important;
+                display: block !important;
+            }
+            #document-content {
+                max-width: 8.5in !important;
+                margin: 0 auto !important;
+                padding: 0.5in !important;
+                box-shadow: none !important;
+            }
+            img { max-height: 80px !important; opacity: 1 !important; }
+            * { color: #000 !important; background-color: transparent !important; }
+            body * { visibility: hidden; }
+            #document-modal, #document-modal * { visibility: visible; }
+            #document-modal { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs { flex-direction: column; }
+            .filters { grid-template-columns: 1fr; }
+            .fecha-range-group { flex-direction: column; }
+            .fecha-range-inputs { flex-direction: column; }
+            .document-row { grid-template-columns: 1fr; margin-bottom: 1.5rem; }
+            table { font-size: 0.9rem; }
+            th, td { padding: 0.5rem; }
+            .action-cell { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.3rem; }
+            .view-btn, .edit-btn, .attend-btn, .delete-btn, .edit-costo-btn { width: auto; }
+            .stats-container { flex-direction: column; gap: 1rem; }
+            .filter-actions { flex-direction: column; gap: 1rem; align-items: stretch; }
+            .quick-filters { flex-direction: column; }
+            .header { flex-direction: column; gap: 1rem; text-align: center; }
+            .header-actions { width: 100%; justify-content: center; }
+            .particiones-grid { grid-template-columns: 1fr; }
+        }
+        
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-icon svg {
+            width: 16px; height: 16px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SISTEMA DE AUTORIZACION</h1>
+        <div class="header-actions">
+            <button id="logout-header-btn" class="btn-header">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                </svg>
+                SALIR
+            </button>
+            <span id="currentDate"></span>
+        </div>
+    </div>
+    
+    <div class="nav-tabs">
+        <div class="tab active" data-page="emisor">DOCUMENTO</div>
+        <div class="tab tab-visualizacion" data-page="visualizacion">👁 VISUALIZACIÓN</div>
+        <div class="tab" data-page="receptor">CONCENTRADO</div>
+        <div class="tab tab-particiones" data-page="particiones">⚙ PARTICIONES</div>
+    </div>
+    
+    <div class="container">
+        <!-- Página Emisor -->
+        <div id="emisor-page" class="page active">
+            <div class="card">
+                <h2 class="card-title">AUTORIZACION</h2>
+                
+                <div class="alert" id="success-alert"></div>
+                <div class="alert" id="error-alert"></div>
+                
+                <form id="authorization-form">
+                    <div class="form-group">
+                        <label for="fecha">FECHA</label>
+                        <input type="date" id="fecha" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="sucursal">SUCURSAL</label>
+                        <select id="sucursal" required>
+                            <option value="">SELECCIONA UNA SUCURSAL</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="empleado">NOMBRE DEL EMPLEADO</label>
+                        <input type="text" id="empleado" placeholder="NOMBRE COMPLETO DEL EMPLEADO" required autocomplete="off" spellcheck="false">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="puesto">PUESTO</label>
+                        <input type="text" id="puesto" placeholder="PUESTO DEL EMPLEADO" required autocomplete="off" spellcheck="false">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="motivo">MOTIVO</label>
+                        <select id="motivo" required>
+                            <option value="">SELECCIONA UN MOTIVO</option>
+                        </select>
+                    </div>
+                    
+                    <div id="otro-motivo-container" class="form-group custom-option-container" style="display: none;">
+                        <label for="otro_motivo">ESPECIFICAR OTRO MOTIVO</label>
+                        <input type="text" id="otro_motivo" placeholder="DESCRIBE EL MOTIVO">
+                    </div>
+                    
+                    <div id="dias-no-checados-container" class="form-group custom-option-container" style="display: none;">
+                        <label for="dias_no_checados">ESPECIFICAR DIAS NO CHECADOS</label>
+                        <input type="text" id="dias_no_checados" placeholder="EJ: LUNES 15, MARTES 16 DE ENERO">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="coordinador">YO</label>
+                        <select id="coordinador" required>
+                            <option value="">SELECCIONA UN COORDINADOR</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="autorizacion">DOY MI AUTORIZACION PARA:</label>
+                        <select id="autorizacion" required>
+                            <option value="">SELECCIONA UNA AUTORIZACION</option>
+                        </select>
+                    </div>
+                    
+                    <div id="bono-referido-container" class="form-group custom-option-container" style="display: none;">
+                        <label for="detalle_bono_referido">ESPECIFICAR PARA QUIEN ES EL BONO DE REFERIDO</label>
+                        <input type="text" id="detalle_bono_referido" placeholder="NOMBRE DEL EMPLEADO REFERIDO">
+                    </div>
+                    
+                    <div id="bono-nuevo-ingreso-container" class="form-group custom-option-container" style="display: none;">
+                        <label for="detalle_bono_nuevo_ingreso">ESPECIFICAR PARA QUIEN ES EL BONO DE NUEVO INGRESO</label>
+                        <input type="text" id="detalle_bono_nuevo_ingreso" placeholder="NOMBRE DEL EMPLEADO NUEVO">
+                    </div>
+                    
+                    <div id="otro-autorizacion-container" class="form-group custom-option-container" style="display: none;">
+                        <label for="otro_autorizacion">ESPECIFICAR OTRA AUTORIZACION</label>
+                        <textarea id="otro_autorizacion" placeholder="DESCRIBE LA AUTORIZACION"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="accion_correctiva">ACCION CORRECTIVA RECOMENDADA</label>
+                        <select id="accion_correctiva" required>
+                            <option value="">SELECCIONA UNA ACCION</option>
+                        </select>
+                    </div>
+                    
+                    <div id="otro-accion-container" class="form-group custom-option-container" style="display: none;">
+                        <label for="otro_accion">ESPECIFICAR OTRA ACCION CORRECTIVA</label>
+                        <input type="text" id="otro_accion" placeholder="DESCRIBE LA ACCION CORRECTIVA">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>FIRMA DEL COORDINADOR</label>
+                        <div class="signature-container">
+                            <canvas id="signature-canvas" class="signature-canvas"></canvas>
+                            <div id="signature-placeholder" class="signature-placeholder">FIRMA AQUI CON EL MOUSE O EL DEDO (EN DISPOSITIVO TACTIL)</div>
+                        </div>
+                        <div class="signature-controls">
+                            <button type="button" id="clear-signature" class="btn btn-secondary">LIMPIAR FIRMA</button>
+                            <button type="button" id="save-signature" class="btn btn-primary">GUARDAR FIRMA</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>NOMBRE Y FIRMA DEL COORDINADOR</label>
+                        <div id="coordinador-firma" style="padding: 0.5rem; background-color: #f9f9f9; border-radius: 4px; min-height: 2rem;">
+                            <em style="text-transform: uppercase;">SE MOSTRARA EL NOMBRE DEL COORDINADOR SELECCIONADO DESPUES DE GUARDAR LA FIRMA</em>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" id="edit-id">
+                    <input type="hidden" id="folio-hidden">
+                    
+                    <div class="actions">
+                        <button type="button" id="clear-form" class="btn btn-secondary">LIMPIAR FORMULARIO</button>
+                        <button type="submit" id="submit-form" class="btn btn-success">GUARDAR AUTORIZACION</button>
+                    </div>
+
+                    <div id="submit-loading-bar" class="loading-bar-container">
+                        <div class="loading-bar-fill"></div>
+                    </div>
+                    <div id="submit-loading-text" class="loading-bar-text" style="display:none;">ENVIANDO AUTORIZACION, POR FAVOR ESPERA...</div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Página Visualización -->
+        <div id="visualizacion-page" class="page">
+            <div class="card">
+                <h2 class="card-title" style="border-bottom-color: #16a085;">👁 VISUALIZACIÓN — CONSULTA DE REGISTROS</h2>
+
+                <div class="filter-summary" id="visualizacion-filter-summary" style="margin-bottom: 1rem;">MOSTRANDO TODOS LOS REGISTROS</div>
+
+                <div class="table-container" id="visualizacion-table-container">
+                    <table id="visualizacion-table">
+                        <thead>
+                            <tr>
+                                <th>FOLIO</th>
+                                <th>FECHA</th>
+                                <th>SUCURSAL</th>
+                                <th>EMPLEADO</th>
+                                <th>COORDINADOR</th>
+                                <th>MOTIVO</th>
+                                <th>COSTO</th>
+                                <th>ESTADO</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody id="visualizacion-tbody"></tbody>
+                    </table>
+                    <div id="visualizacion-no-data-message" class="no-data" style="display: none;">NO HAY AUTORIZACIONES REGISTRADAS.</div>
+                    <div id="visualizacion-loading-data" class="no-data">CARGANDO AUTORIZACIONES...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Página Receptor / Concentrado -->
+        <div id="receptor-page" class="page">
+            <div class="card">
+                <h2 class="card-title">AUTORIZACIONES REGISTRADAS</h2>
+                
+                <div class="stats-container" id="stats-container" style="display: none;">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-autorizaciones">0</div>
+                        <div class="stat-label">TOTAL AUTORIZACIONES</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="autorizaciones-con-costo">0</div>
+                        <div class="stat-label">CON COSTO</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value total-costo" id="total-costo">$0.00</div>
+                        <div class="stat-label">COSTO TOTAL</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="autorizaciones-atendidas">0</div>
+                        <div class="stat-label">ATENDIDAS</div>
+                    </div>
+                </div>
+                
+                <div class="filters">
+                    <div class="form-group" style="grid-column: 1 / span 2;">
+                        <label>RANGO DE FECHAS</label>
+                        <div class="quick-filters" id="quick-filters"></div>
+                        <div class="fecha-range-group">
+                            <div class="fecha-range-inputs">
+                                <div style="flex: 1;">
+                                    <label for="filter-fecha-desde" style="font-size: 0.85rem; margin-bottom: 0.25rem;">DESDE</label>
+                                    <input type="date" id="filter-fecha-desde" class="fecha-filter">
+                                </div>
+                                <div style="flex: 1;">
+                                    <label for="filter-fecha-hasta" style="font-size: 0.85rem; margin-bottom: 0.25rem;">HASTA</label>
+                                    <input type="date" id="filter-fecha-hasta" class="fecha-filter">
+                                </div>
+                            </div>
+                            <button type="button" id="clear-fechas" class="btn btn-secondary" style="height: fit-content;">LIMPIAR FECHAS</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-sucursal">SUCURSAL</label>
+                        <select id="filter-sucursal" class="filter-select">
+                            <option value="">TODAS LAS SUCURSALES</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-empleado">EMPLEADO</label>
+                        <input type="text" id="filter-empleado" placeholder="NOMBRE DEL EMPLEADO" class="filter-input">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-coordinador">COORDINADOR</label>
+                        <select id="filter-coordinador" class="filter-select">
+                            <option value="">TODOS LOS COORDINADORES</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-motivo">MOTIVO</label>
+                        <select id="filter-motivo" class="filter-select">
+                            <option value="">TODOS LOS MOTIVOS</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-atendido">ESTADO</label>
+                        <select id="filter-atendido" class="filter-select">
+                            <option value="">TODOS</option>
+                            <option value="atendido">ATENDIDO</option>
+                            <option value="no-atendido">PENDIENTE</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-costo">COSTO</label>
+                        <select id="filter-costo" class="filter-select">
+                            <option value="">TODOS</option>
+                            <option value="con-costo">CON COSTO</option>
+                            <option value="sin-costo">SIN COSTO</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-accion">ACCION CORRECTIVA</label>
+                        <select id="filter-accion" class="filter-select">
+                            <option value="">TODAS LAS ACCIONES</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-actions" style="grid-column: 1 / -1;">
+                        <div class="filter-summary" id="filter-summary">MOSTRANDO TODOS LOS REGISTROS</div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button type="button" id="reset-all-filters" class="btn btn-secondary">RESTABLECER TODO</button>
+                            <button type="button" id="apply-filters" class="btn btn-primary">APLICAR FILTROS</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- CONTROLES DE VISTA -->
+                <div class="view-controls">
+                    <button id="switch-view-btn" class="btn-view-toggle">
+                        📊 VISTA TABLA
+                    </button>
+                </div>
+
+                <!-- VISTA AGRUPADA -->
+                <div id="grouped-view-container" style="display: none;"></div>
+
+                <!-- VISTA TABLA -->
+                <div class="table-container" id="table-container">
+                    <table id="authorizations-table">
+                        <thead>
+                            <tr>
+                                <th>FOLIO</th>
+                                <th>FECHA</th>
+                                <th>SUCURSAL</th>
+                                <th>EMPLEADO</th>
+                                <th>COORDINADOR</th>
+                                <th>MOTIVO</th>
+                                <th>COSTO</th>
+                                <th>ESTADO</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody id="authorizations-tbody"></tbody>
+                    </table>
+                    <div id="no-data-message" class="no-data" style="display: none;">NO HAY AUTORIZACIONES REGISTRADAS.</div>
+                    <div id="loading-data" class="no-data">CARGANDO AUTORIZACIONES...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Página Particiones -->
+        <div id="particiones-page" class="page">
+            <div class="card">
+                <h2 class="card-title" style="border-bottom-color: #8e44ad;">⚙ PARTICIONES — ADMINISTRAR OPCIONES</h2>
+
+                <div class="particion-info-banner">
+                    ℹ️ Aquí puedes agregar, editar o eliminar las opciones que aparecen en el formulario de <strong>DOCUMENTO</strong> y los filtros de <strong>CONCENTRADO</strong>. Los cambios se guardan en Firebase y se reflejan de inmediato en toda la app.
+                </div>
+
+                <div class="alert alert-success particion-alert" id="particion-success-alert"></div>
+                <div class="alert alert-error particion-alert" id="particion-error-alert"></div>
+
+                <div class="particiones-grid" id="particiones-grid"></div>
+
+                <div class="particion-save-all-bar">
+                    <button type="button" id="reload-particiones-btn" class="btn btn-secondary">↺ RECARGAR</button>
+                    <button type="button" id="apply-particiones-btn" class="btn btn-purple">✔ APLICAR A FORMULARIOS</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title" style="border-bottom-color: #8e44ad;">🔐 USUARIOS DE ACCESO — CONCENTRADO</h2>
+
+                <div class="particion-info-banner">
+                    ℹ️ El acceso al apartado <strong>CONCENTRADO</strong> ahora se controla únicamente con la contraseña general (no con estos usuarios). Esta sección quedó desactivada para dicho apartado.
+                </div>
+
+                <div class="particion-card" id="usuarios-concentrado-card">
+                    <div class="particion-card-header color-yo">
+                        <span>USUARIOS REGISTRADOS</span>
+                        <span class="particion-badge" id="badge-usuarios-concentrado">0 usuarios</span>
+                    </div>
+                    <div class="particion-card-body">
+                        <ul class="particion-items-list" id="list-usuarios-concentrado"></ul>
+                        <div class="particion-add-form" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+                            <input type="text" id="new-usuario-concentrado" placeholder="USUARIO..." maxlength="60">
+                            <input type="password" id="new-password-concentrado" placeholder="CONTRASEÑA..." maxlength="60" autocomplete="off">
+                            <button type="button" id="btn-add-usuario-concentrado" class="btn-add-item" style="width: 100%;">+ AGREGAR USUARIO</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title" style="border-bottom-color: #16a085;">🔐 USUARIOS DE ACCESO — VISUALIZACIÓN</h2>
+
+                <div class="particion-info-banner">
+                    ℹ️ Agrega los usuarios y contraseñas que podrán acceder al apartado <strong>VISUALIZACIÓN</strong>. Son usuarios independientes de los de CONCENTRADO. Si no hay usuarios registrados, el acceso permanece abierto sin pedir credenciales.
+                </div>
+
+                <div class="particion-card" id="usuarios-visualizacion-card">
+                    <div class="particion-card-header color-motivo">
+                        <span>USUARIOS REGISTRADOS</span>
+                        <span class="particion-badge" id="badge-usuarios-visualizacion">0 usuarios</span>
+                    </div>
+                    <div class="particion-card-body">
+                        <ul class="particion-items-list" id="list-usuarios-visualizacion"></ul>
+                        <div class="particion-add-form" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+                            <input type="text" id="new-usuario-visualizacion" placeholder="USUARIO..." maxlength="60">
+                            <input type="password" id="new-password-visualizacion" placeholder="CONTRASEÑA..." maxlength="60" autocomplete="off">
+                            <button type="button" id="btn-add-usuario-visualizacion" class="btn-add-item" style="width: 100%;">+ AGREGAR USUARIO</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title" style="border-bottom-color: #c0392b;">🗑 LIBERAR ESPACIO — ELIMINAR AUTORIZACIONES POR FECHA</h2>
+
+                <div class="particion-info-banner">
+                    ℹ️ Busca las autorizaciones dentro de un <strong>intervalo de fechas</strong>, selecciona una o varias y elimínalas para liberar espacio en Firebase. <strong>Esta acción no se puede deshacer</strong>; se ofrece descargar un respaldo antes de borrar.
+                </div>
+
+                <div id="purge-alert" class="purge-alert"></div>
+
+                <div class="purge-row">
+                    <div class="form-group">
+                        <label for="purge-desde" style="font-size: 0.85rem;">DESDE</label>
+                        <input type="date" id="purge-desde">
+                    </div>
+                    <div class="form-group">
+                        <label for="purge-hasta" style="font-size: 0.85rem;">HASTA</label>
+                        <input type="date" id="purge-hasta">
+                    </div>
+                    <button type="button" id="purge-search-btn" class="btn btn-purple">🔍 BUSCAR AUTORIZACIONES</button>
+                </div>
+
+                <div id="purge-results" style="display: none;">
+                    <div class="purge-summary" id="purge-summary"></div>
+                    <div class="purge-table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px; text-align: center;"><input type="checkbox" id="purge-select-all" title="SELECCIONAR TODAS"></th>
+                                    <th>FOLIO</th>
+                                    <th>FECHA</th>
+                                    <th>SUCURSAL</th>
+                                    <th>EMPLEADO</th>
+                                    <th>MOTIVO</th>
+                                    <th>ESTADO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="purge-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="purge-actions">
+                        <button type="button" id="purge-delete-btn" class="btn btn-danger" disabled>🗑 ELIMINAR SELECCIONADAS (0)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal autenticación -->
+    <div id="auth-modal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h2 class="modal-title">ACCESO</h2>
+            <div class="alert" id="auth-error-alert"></div>
+            <div class="form-group" id="auth-username-group" style="display: none;">
+                <label for="auth-username">USUARIO:</label>
+                <input type="text" id="auth-username" placeholder="INGRESA TU USUARIO" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="password">CONTRASEÑA:</label>
+                <input type="password" id="password" placeholder="INGRESA LA CONTRASEÑA" autocomplete="off">
+            </div>
+            <div class="actions" style="justify-content: center; margin-top: 2rem;">
+                <button type="button" id="login-btn" class="btn btn-success">ACCEDER</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal documento individual -->
+    <div id="document-modal" class="modal-overlay" style="display: none;">
+        <div class="modal document-modal">
+            <div id="document-content"></div>
+            <div class="document-actions">
+                <button type="button" id="print-document" class="btn btn-primary btn-icon">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
+                    </svg>
+                    IMPRIMIR DOCUMENTO
+                </button>
+                <button type="button" id="close-document" class="btn btn-secondary">CERRAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal contraseña de acciones -->
+    <div id="action-password-modal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h2 class="modal-title">ACCION PROTEGIDA</h2>
+            <div class="alert" id="action-password-error-alert"></div>
+            <div class="form-group">
+                <label for="action-password">CONTRASEÑA:</label>
+                <input type="password" id="action-password" placeholder="INGRESA LA CONTRASEÑA" autocomplete="off">
+            </div>
+            <div class="actions" style="justify-content: center; margin-top: 2rem; gap: 1rem;">
+                <button type="button" id="action-password-cancel" class="btn btn-secondary">CANCELAR</button>
+                <button type="button" id="action-password-confirm" class="btn btn-success">CONFIRMAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal confirmar eliminar -->
+    <div id="confirm-delete-modal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h2 class="modal-title">CONFIRMAR ELIMINACION</h2>
+            <div class="form-group">
+                <p id="delete-confirmation-text" style="text-transform: uppercase;">¿ESTAS SEGURO DE QUE QUIERES ELIMINAR ESTA AUTORIZACION?</p>
+                <p style="color: #e74c3c; font-weight: bold; text-transform: uppercase; margin-top: 0.5rem;">ESTA ACCION NO SE PUEDE DESHACER.</p>
+            </div>
+            <div class="actions" style="justify-content: center; margin-top: 2rem; gap: 1rem;">
+                <button type="button" id="cancel-delete" class="btn btn-secondary">CANCELAR</button>
+                <button type="button" id="confirm-delete" class="btn btn-danger">ELIMINAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal confirmar eliminación por fechas (PARTICIONES) -->
+    <div id="purge-confirm-modal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h2 class="modal-title">ELIMINAR AUTORIZACIONES</h2>
+            <div id="purge-confirm-summary" style="text-transform: uppercase; margin-bottom: 1rem;"></div>
+            <p style="color: #c0392b; font-weight: bold; text-transform: uppercase;">ESTA ACCION NO SE PUEDE DESHACER.</p>
+            <div class="form-group" style="margin-top: 1rem;">
+                <label style="display: flex; gap: 0.5rem; align-items: center; text-transform: uppercase;">
+                    <input type="checkbox" id="purge-backup-check" checked style="width: 18px; height: 18px;">
+                    DESCARGAR RESPALDO (JSON) ANTES DE ELIMINAR
+                </label>
+            </div>
+            <div class="form-group">
+                <label for="purge-confirm-text">ESCRIBE <strong>ELIMINAR</strong> PARA CONFIRMAR</label>
+                <input type="text" id="purge-confirm-text" autocomplete="off" placeholder="ELIMINAR">
+            </div>
+            <div id="purge-progress" style="display: none; font-weight: 700; text-transform: uppercase; margin-bottom: 1rem;"></div>
+            <div class="actions" style="justify-content: center; margin-top: 1.5rem; gap: 1rem;">
+                <button type="button" id="purge-cancel-btn" class="btn btn-secondary">CANCELAR</button>
+                <button type="button" id="purge-confirm-btn" class="btn btn-danger" disabled>ELIMINAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal confirmar atendido -->
+    <div id="confirm-attend-modal" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <h2 class="modal-title">CONFIRMAR ATENCION</h2>
+            <div class="form-group">
+                <p id="attend-confirmation-text" style="text-transform: uppercase;">¿MARCAR ESTA AUTORIZACION COMO ATENDIDA?</p>
+            </div>
+            <div class="actions" style="justify-content: center; margin-top: 2rem; gap: 1rem;">
+                <button type="button" id="cancel-attend" class="btn btn-secondary">CANCELAR</button>
+                <button type="button" id="confirm-attend" class="btn btn-success">MARCAR COMO ATENDIDO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // FIREBASE
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBQ4mXBRP-JQKhCM5AtsoYhh7F9amrNH2M",
+            authDomain: "autorizaciones-10dd1.firebaseapp.com",
+            databaseURL: "https://autorizaciones-10dd1-default-rtdb.firebaseio.com",
+            projectId: "autorizaciones-10dd1",
+            storageBucket: "autorizaciones-10dd1.firebasestorage.app",
+            messagingSenderId: "404092305874",
+            appId: "1:404092305874:web:7c9f823a38a560f48f480b",
+            measurementId: "G-DRYJNBSL3N"
+        };
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // =============================================
+        // PARTICIONES CONFIG
+        // =============================================
+        const PARTICIONES_CONFIG = [
+            {
+                key: 'sucursales',
+                label: 'SUCURSAL',
+                colorClass: 'color-sucursal',
+                specialOptions: [],
+                defaults: [
+                    'CONCORDIA','NEXXUS','ROMULO','REPUBLICA MEXICANA',
+                    'JUAREZ','PUERTA DE HIERRO','DLAGO','CENTRIKA',
+                    'REVOLUCION','CUMBRES','VALLE','HUINALA',
+                    'TELEFONOS','MONTECARLO','BARRAGAN','CONSTITUCION','MIGUEL ALEMAN'
+                ]
+            },
+            {
+                key: 'motivos',
+                label: 'MOTIVO',
+                colorClass: 'color-motivo',
+                specialOptions: ['OTRO'],
+                defaults: [
+                    'OLVIDO CHECAR EL DIA','BONO DE REFERIDO',
+                    'BONO DE NUEVO INGRESO','FINIQUITO','VACACIONES'
+                ]
+            },
+            {
+                key: 'coordinadores',
+                label: 'YO (COORDINADORES)',
+                colorClass: 'color-yo',
+                specialOptions: [],
+                defaults: [
+                    'FERNANDO SANCHEZ MORENO','EDER AMERICO TELLEZ HERNANDEZ',
+                    'MARCO AURELIO RAMIREZ MEDINA','BEATRIZ RIVAS DEL ANGEL',
+                    'ALBERTO SALGADO MAZON'
+                ]
+            },
+            {
+                key: 'autorizaciones',
+                label: 'DOY MI AUTORIZACION PARA',
+                colorClass: 'color-autorizacion',
+                specialOptions: ['OTRO AUTORIZACION'],
+                defaults: [
+                    'PAGAR LOS DIAS NO CHECADOS','PAGAR EL BONO DE REFERIDO',
+                    'PAGAR EL BONO DE NUEVO INGRESO','CALCULAR SU FINIQUITO',
+                    'CALCULAR SUS VACACIONES'
+                ]
+            },
+            {
+                key: 'acciones_correctivas',
+                label: 'ACCION CORRECTIVA RECOMENDADA',
+                colorClass: 'color-accion',
+                specialOptions: ['OTRO'],
+                defaults: [
+                    'LLAMADA DE ATENCION','AMONESTACION','SUSPENSION','DESPIDO'
+                ]
+            }
+        ];
+
+        let particionesData = {};
+
+        async function loadParticionesFromFirebase() {
+            try {
+                const snapshot = await database.ref('particiones').once('value');
+                const data = snapshot.val();
+                if (!data) {
+                    await initDefaultParticiones();
+                    return;
+                }
+                particionesData = {};
+                PARTICIONES_CONFIG.forEach(cfg => {
+                    particionesData[cfg.key] = (data[cfg.key] && Array.isArray(data[cfg.key]))
+                        ? data[cfg.key]
+                        : [...cfg.defaults];
+                });
+            } catch (err) {
+                console.error('Error cargando particiones:', err);
+                PARTICIONES_CONFIG.forEach(cfg => { particionesData[cfg.key] = [...cfg.defaults]; });
+            }
+        }
+
+        async function initDefaultParticiones() {
+            const defaults = {};
+            PARTICIONES_CONFIG.forEach(cfg => { defaults[cfg.key] = [...cfg.defaults]; });
+            await database.ref('particiones').set(defaults);
+            particionesData = defaults;
+        }
+
+        async function saveParticionToFirebase(key, items) {
+            await database.ref('particiones/' + key).set(items);
+            particionesData[key] = items;
+        }
+
+        // =============================================
+        // USUARIOS DE ACCESO — CONCENTRADO
+        // =============================================
+        let usuariosConcentradoData = [];
+
+        async function loadUsuariosConcentrado() {
+            try {
+                const snapshot = await database.ref('usuariosConcentrado').once('value');
+                const data = snapshot.val();
+                usuariosConcentradoData = Array.isArray(data) ? data.filter(Boolean) : [];
+            } catch (err) {
+                console.error('Error cargando usuarios de concentrado:', err);
+                usuariosConcentradoData = [];
+            }
+        }
+
+        async function saveUsuariosConcentrado() {
+            await database.ref('usuariosConcentrado').set(usuariosConcentradoData);
+        }
+
+        function renderUsuariosConcentrado() {
+            const list = document.getElementById('list-usuarios-concentrado');
+            const badge = document.getElementById('badge-usuarios-concentrado');
+            if (!list || !badge) return;
+            list.innerHTML = '';
+            badge.textContent = `${usuariosConcentradoData.length} usuario${usuariosConcentradoData.length === 1 ? '' : 's'}`;
+
+            usuariosConcentradoData.forEach((u, index) => {
+                const li = document.createElement('li');
+                li.className = 'particion-item';
+                li.id = `usuario-concentrado-${index}`;
+                li.innerHTML = `
+                    <span class="particion-item-text">${u.usuario} — ••••••••</span>
+                    <div class="particion-item-actions">
+                        <button class="btn-icon-sm btn-edit-usuario" title="Editar">✏</button>
+                        <button class="btn-icon-sm btn-delete-usuario" title="Eliminar">✕</button>
+                    </div>
+                `;
+                li.querySelector('.btn-edit-usuario').addEventListener('click', () => startEditUsuarioConcentrado(index));
+                li.querySelector('.btn-delete-usuario').addEventListener('click', () => deleteUsuarioConcentrado(index));
+                list.appendChild(li);
+            });
+        }
+
+        function startEditUsuarioConcentrado(index) {
+            const u = usuariosConcentradoData[index];
+            const li = document.getElementById(`usuario-concentrado-${index}`);
+            if (!li || !u) return;
+            li.innerHTML = `
+                <div class="particion-item-editing" style="display:flex;flex-direction:column;gap:0.4rem;flex:1;">
+                    <input type="text" id="edit-usuario-${index}" value="${u.usuario}" maxlength="60" placeholder="USUARIO">
+                    <input type="password" id="edit-password-${index}" value="${u.password}" maxlength="60" placeholder="CONTRASEÑA" autocomplete="off">
+                </div>
+                <div class="particion-item-actions">
+                    <button class="btn-icon-sm btn-save-usuario" title="Guardar">✔</button>
+                    <button class="btn-icon-sm btn-cancel-usuario" title="Cancelar">✕</button>
+                </div>
+            `;
+            const usuarioInput = li.querySelector(`#edit-usuario-${index}`);
+            usuarioInput.focus();
+            usuarioInput.addEventListener('input', function() { this.value = normalizeToUpperCase(this.value); });
+            li.querySelector('.btn-save-usuario').addEventListener('click', () => confirmEditUsuarioConcentrado(index));
+            li.querySelector('.btn-cancel-usuario').addEventListener('click', renderUsuariosConcentrado);
+        }
+
+        async function confirmEditUsuarioConcentrado(index) {
+            const usuarioInput = document.getElementById(`edit-usuario-${index}`);
+            const passwordInput = document.getElementById(`edit-password-${index}`);
+            if (!usuarioInput || !passwordInput) return;
+            const usuario = normalizeToUpperCase(usuarioInput.value.trim());
+            const password = passwordInput.value.trim();
+            if (!usuario || !password) { showParticionAlert('error', 'EL USUARIO Y LA CONTRASEÑA SON OBLIGATORIOS.'); return; }
+            const duplicate = usuariosConcentradoData.some((u, i) => i !== index && u.usuario === usuario);
+            if (duplicate) { showParticionAlert('error', `EL USUARIO "${usuario}" YA EXISTE.`); return; }
+            usuariosConcentradoData[index] = { usuario, password };
+            await saveUsuariosConcentrado();
+            renderUsuariosConcentrado();
+            showParticionAlert('success', 'USUARIO ACTUALIZADO CORRECTAMENTE.');
+        }
+
+        async function deleteUsuarioConcentrado(index) {
+            const u = usuariosConcentradoData[index];
+            if (!u) return;
+            if (!confirm(`¿ELIMINAR EL USUARIO "${u.usuario}"?`)) return;
+            usuariosConcentradoData.splice(index, 1);
+            await saveUsuariosConcentrado();
+            renderUsuariosConcentrado();
+            showParticionAlert('success', `USUARIO "${u.usuario}" ELIMINADO.`);
+        }
+
+        async function addUsuarioConcentrado() {
+            const usuarioInput = document.getElementById('new-usuario-concentrado');
+            const passwordInput = document.getElementById('new-password-concentrado');
+            if (!usuarioInput || !passwordInput) return;
+            const usuario = normalizeToUpperCase(usuarioInput.value.trim());
+            const password = passwordInput.value.trim();
+            if (!usuario || !password) { showParticionAlert('error', 'ESCRIBE UN USUARIO Y UNA CONTRASEÑA.'); return; }
+            if (usuariosConcentradoData.some(u => u.usuario === usuario)) {
+                showParticionAlert('error', `EL USUARIO "${usuario}" YA EXISTE.`);
+                return;
+            }
+            usuariosConcentradoData.push({ usuario, password });
+            await saveUsuariosConcentrado();
+            usuarioInput.value = '';
+            passwordInput.value = '';
+            renderUsuariosConcentrado();
+            showParticionAlert('success', `USUARIO "${usuario}" AGREGADO CORRECTAMENTE.`);
+        }
+
+        // =============================================
+        // USUARIOS DE ACCESO — VISUALIZACIÓN
+        // =============================================
+        let usuariosVisualizacionData = [];
+
+        async function loadUsuariosVisualizacion() {
+            try {
+                const snapshot = await database.ref('usuariosVisualizacion').once('value');
+                const data = snapshot.val();
+                usuariosVisualizacionData = Array.isArray(data) ? data.filter(Boolean) : [];
+            } catch (err) {
+                console.error('Error cargando usuarios de visualización:', err);
+                usuariosVisualizacionData = [];
+            }
+        }
+
+        async function saveUsuariosVisualizacion() {
+            await database.ref('usuariosVisualizacion').set(usuariosVisualizacionData);
+        }
+
+        function renderUsuariosVisualizacion() {
+            const list = document.getElementById('list-usuarios-visualizacion');
+            const badge = document.getElementById('badge-usuarios-visualizacion');
+            if (!list || !badge) return;
+            list.innerHTML = '';
+            badge.textContent = `${usuariosVisualizacionData.length} usuario${usuariosVisualizacionData.length === 1 ? '' : 's'}`;
+
+            usuariosVisualizacionData.forEach((u, index) => {
+                const li = document.createElement('li');
+                li.className = 'particion-item';
+                li.id = `usuario-visualizacion-${index}`;
+                li.innerHTML = `
+                    <span class="particion-item-text">${u.usuario} — ••••••••</span>
+                    <div class="particion-item-actions">
+                        <button class="btn-icon-sm btn-edit-usuario-viz" title="Editar">✏</button>
+                        <button class="btn-icon-sm btn-delete-usuario-viz" title="Eliminar">✕</button>
+                    </div>
+                `;
+                li.querySelector('.btn-edit-usuario-viz').addEventListener('click', () => startEditUsuarioVisualizacion(index));
+                li.querySelector('.btn-delete-usuario-viz').addEventListener('click', () => deleteUsuarioVisualizacion(index));
+                list.appendChild(li);
+            });
+        }
+
+        function startEditUsuarioVisualizacion(index) {
+            const u = usuariosVisualizacionData[index];
+            const li = document.getElementById(`usuario-visualizacion-${index}`);
+            if (!li || !u) return;
+            li.innerHTML = `
+                <div class="particion-item-editing" style="display:flex;flex-direction:column;gap:0.4rem;flex:1;">
+                    <input type="text" id="edit-usuario-viz-${index}" value="${u.usuario}" maxlength="60" placeholder="USUARIO">
+                    <input type="password" id="edit-password-viz-${index}" value="${u.password}" maxlength="60" placeholder="CONTRASEÑA" autocomplete="off">
+                </div>
+                <div class="particion-item-actions">
+                    <button class="btn-icon-sm btn-save-usuario-viz" title="Guardar">✔</button>
+                    <button class="btn-icon-sm btn-cancel-usuario-viz" title="Cancelar">✕</button>
+                </div>
+            `;
+            const usuarioInput = li.querySelector(`#edit-usuario-viz-${index}`);
+            usuarioInput.focus();
+            usuarioInput.addEventListener('input', function() { this.value = normalizeToUpperCase(this.value); });
+            li.querySelector('.btn-save-usuario-viz').addEventListener('click', () => confirmEditUsuarioVisualizacion(index));
+            li.querySelector('.btn-cancel-usuario-viz').addEventListener('click', renderUsuariosVisualizacion);
+        }
+
+        async function confirmEditUsuarioVisualizacion(index) {
+            const usuarioInput = document.getElementById(`edit-usuario-viz-${index}`);
+            const passwordInput = document.getElementById(`edit-password-viz-${index}`);
+            if (!usuarioInput || !passwordInput) return;
+            const usuario = normalizeToUpperCase(usuarioInput.value.trim());
+            const password = passwordInput.value.trim();
+            if (!usuario || !password) { showParticionAlert('error', 'EL USUARIO Y LA CONTRASEÑA SON OBLIGATORIOS.'); return; }
+            const duplicate = usuariosVisualizacionData.some((u, i) => i !== index && u.usuario === usuario);
+            if (duplicate) { showParticionAlert('error', `EL USUARIO "${usuario}" YA EXISTE.`); return; }
+            usuariosVisualizacionData[index] = { usuario, password };
+            await saveUsuariosVisualizacion();
+            renderUsuariosVisualizacion();
+            showParticionAlert('success', 'USUARIO ACTUALIZADO CORRECTAMENTE.');
+        }
+
+        async function deleteUsuarioVisualizacion(index) {
+            const u = usuariosVisualizacionData[index];
+            if (!u) return;
+            if (!confirm(`¿ELIMINAR EL USUARIO "${u.usuario}"?`)) return;
+            usuariosVisualizacionData.splice(index, 1);
+            await saveUsuariosVisualizacion();
+            renderUsuariosVisualizacion();
+            showParticionAlert('success', `USUARIO "${u.usuario}" ELIMINADO.`);
+        }
+
+        async function addUsuarioVisualizacion() {
+            const usuarioInput = document.getElementById('new-usuario-visualizacion');
+            const passwordInput = document.getElementById('new-password-visualizacion');
+            if (!usuarioInput || !passwordInput) return;
+            const usuario = normalizeToUpperCase(usuarioInput.value.trim());
+            const password = passwordInput.value.trim();
+            if (!usuario || !password) { showParticionAlert('error', 'ESCRIBE UN USUARIO Y UNA CONTRASEÑA.'); return; }
+            if (usuariosVisualizacionData.some(u => u.usuario === usuario)) {
+                showParticionAlert('error', `EL USUARIO "${usuario}" YA EXISTE.`);
+                return;
+            }
+            usuariosVisualizacionData.push({ usuario, password });
+            await saveUsuariosVisualizacion();
+            usuarioInput.value = '';
+            passwordInput.value = '';
+            renderUsuariosVisualizacion();
+            showParticionAlert('success', `USUARIO "${usuario}" AGREGADO CORRECTAMENTE.`);
+        }
+
+        // =============================================
+        // PARTICIONES UI
+        // =============================================
+        function renderParticionesPage() {
+            const grid = document.getElementById('particiones-grid');
+            grid.innerHTML = '';
+            PARTICIONES_CONFIG.forEach(cfg => {
+                const items = particionesData[cfg.key] || [];
+                grid.appendChild(createParticionCard(cfg, items));
+            });
+            renderUsuariosConcentrado();
+            renderUsuariosVisualizacion();
+        }
+
+        function createParticionCard(cfg, items) {
+            const card = document.createElement('div');
+            card.className = 'particion-card';
+            card.id = `particion-card-${cfg.key}`;
+
+            const header = document.createElement('div');
+            header.className = `particion-card-header ${cfg.colorClass}`;
+            header.innerHTML = `
+                <span>${cfg.label}</span>
+                <span class="particion-badge" id="badge-${cfg.key}">${items.length + cfg.specialOptions.length} opciones</span>
+            `;
+
+            const body = document.createElement('div');
+            body.className = 'particion-card-body';
+
+            const list = document.createElement('ul');
+            list.className = 'particion-items-list';
+            list.id = `list-${cfg.key}`;
+
+            items.forEach((item, index) => list.appendChild(createItemElement(cfg, item, index)));
+
+            cfg.specialOptions.forEach(sp => {
+                const li = document.createElement('li');
+                li.className = 'particion-item particion-item-special';
+                li.innerHTML = `<span class="particion-item-text">${sp}</span><span style="font-size:0.75rem;color:#f39c12;flex-shrink:0;">FIJA</span>`;
+                list.appendChild(li);
+            });
+
+            const addForm = document.createElement('div');
+            addForm.className = 'particion-add-form';
+            addForm.innerHTML = `
+                <input type="text" id="new-item-${cfg.key}" placeholder="NUEVA OPCION..." maxlength="100">
+                <button type="button" class="btn-add-item" data-key="${cfg.key}">+ AGREGAR</button>
+            `;
+
+            body.appendChild(list);
+            body.appendChild(addForm);
+            card.appendChild(header);
+            card.appendChild(body);
+
+            addForm.querySelector('.btn-add-item').addEventListener('click', () => addItemToParticion(cfg.key));
+            addForm.querySelector('input').addEventListener('keypress', (e) => { if (e.key === 'Enter') addItemToParticion(cfg.key); });
+            addForm.querySelector('input').addEventListener('input', function() { this.value = normalizeToUpperCase(this.value); });
+
+            return card;
+        }
+
+        function createItemElement(cfg, item, index) {
+            const li = document.createElement('li');
+            li.className = 'particion-item';
+            li.id = `item-${cfg.key}-${index}`;
+
+            li.innerHTML = `
+                <span class="particion-item-text">${item}</span>
+                <div class="particion-item-actions">
+                    <button class="btn-icon-sm btn-edit-item" title="Editar">✏</button>
+                    <button class="btn-icon-sm btn-delete-item" title="Eliminar">✕</button>
+                </div>
+            `;
+
+            li.querySelector('.btn-edit-item').addEventListener('click', () => startEditItem(cfg.key, index, item));
+            li.querySelector('.btn-delete-item').addEventListener('click', () => deleteItemFromParticion(cfg.key, index));
+            return li;
+        }
+
+        function startEditItem(key, index, currentValue) {
+            const li = document.getElementById(`item-${key}-${index}`);
+            if (!li) return;
+            li.innerHTML = `
+                <div class="particion-item-editing">
+                    <input type="text" id="edit-input-${key}-${index}" value="${currentValue}" maxlength="100">
+                </div>
+                <div class="particion-item-actions">
+                    <button class="btn-icon-sm btn-save-item" title="Guardar">✔</button>
+                    <button class="btn-icon-sm btn-cancel-item" title="Cancelar">✕</button>
+                </div>
+            `;
+            const input = li.querySelector(`#edit-input-${key}-${index}`);
+            input.focus();
+            input.addEventListener('input', function() { this.value = normalizeToUpperCase(this.value); });
+            input.addEventListener('keypress', function(e) { if (e.key === 'Enter') confirmEditItem(key, index); });
+            li.querySelector('.btn-save-item').addEventListener('click', () => confirmEditItem(key, index));
+            li.querySelector('.btn-cancel-item').addEventListener('click', () => {
+                const cfg = PARTICIONES_CONFIG.find(c => c.key === key);
+                const items = particionesData[key] || [];
+                const li2 = document.getElementById(`item-${key}-${index}`);
+                if (li2) {
+                    const newEl = createItemElement(cfg, items[index], index);
+                    li2.replaceWith(newEl);
+                }
+            });
+        }
+
+        async function confirmEditItem(key, index) {
+            const input = document.getElementById(`edit-input-${key}-${index}`);
+            if (!input) return;
+            const newValue = normalizeToUpperCase(input.value.trim());
+            if (!newValue) { showParticionAlert('error', 'EL VALOR NO PUEDE ESTAR VACIO.'); return; }
+            const items = [...(particionesData[key] || [])];
+            items[index] = newValue;
+            await saveParticionToFirebase(key, items);
+            applyParticionesToSelects();
+            renderParticionesPage();
+            showParticionAlert('success', 'OPCION ACTUALIZADA CORRECTAMENTE.');
+        }
+
+        async function deleteItemFromParticion(key, index) {
+            const items = [...(particionesData[key] || [])];
+            const item = items[index];
+            if (!confirm(`¿ELIMINAR LA OPCION "${item}"?`)) return;
+            items.splice(index, 1);
+            await saveParticionToFirebase(key, items);
+            applyParticionesToSelects();
+            renderParticionesPage();
+            showParticionAlert('success', `OPCION "${item}" ELIMINADA.`);
+        }
+
+        async function addItemToParticion(key) {
+            const input = document.getElementById(`new-item-${key}`);
+            if (!input) return;
+            const value = normalizeToUpperCase(input.value.trim());
+            if (!value) { showParticionAlert('error', 'ESCRIBE UN VALOR PARA AGREGAR.'); return; }
+            const items = [...(particionesData[key] || [])];
+            const cfg = PARTICIONES_CONFIG.find(c => c.key === key);
+            const allValues = [...items, ...(cfg.specialOptions || [])];
+            if (allValues.some(v => v === value)) { showParticionAlert('error', `"${value}" YA EXISTE EN ESTA LISTA.`); return; }
+            items.push(value);
+            await saveParticionToFirebase(key, items);
+            input.value = '';
+            applyParticionesToSelects();
+            renderParticionesPage();
+            showParticionAlert('success', `"${value}" AGREGADO CORRECTAMENTE.`);
+        }
+
+        function showParticionAlert(type, message) {
+            const s = document.getElementById('particion-success-alert');
+            const e = document.getElementById('particion-error-alert');
+            if (type === 'success') {
+                s.textContent = message; s.style.display = 'block'; e.style.display = 'none';
+                setTimeout(() => { s.style.display = 'none'; }, 4000);
+            } else {
+                e.textContent = message; e.style.display = 'block'; s.style.display = 'none';
+                setTimeout(() => { e.style.display = 'none'; }, 4000);
+            }
+        }
+
+        // =============================================
+        // APLICAR PARTICIONES A SELECTS
+        // =============================================
+        function applyParticionesToSelects() {
+            const fillSelect = (id, items, placeholder) => {
+                const sel = document.getElementById(id);
+                const cur = sel.value;
+                sel.innerHTML = `<option value="">${placeholder}</option>`;
+                items.forEach(s => {
+                    const o = document.createElement('option');
+                    o.value = s; o.textContent = s;
+                    sel.appendChild(o);
+                });
+                sel.value = cur;
+            };
+
+            fillSelect('sucursal', particionesData.sucursales || [], 'SELECCIONA UNA SUCURSAL');
+
+            // Motivo
+            const motivoSel = document.getElementById('motivo');
+            const curMotivo = motivoSel.value;
+            motivoSel.innerHTML = '<option value="">SELECCIONA UN MOTIVO</option>';
+            (particionesData.motivos || []).forEach(m => {
+                const o = document.createElement('option'); o.value = m; o.textContent = m;
+                motivoSel.appendChild(o);
+            });
+            const otroMotivoOpt = document.createElement('option');
+            otroMotivoOpt.value = 'OTRO'; otroMotivoOpt.textContent = 'OTRO (ESPECIFICAR)';
+            motivoSel.appendChild(otroMotivoOpt);
+            motivoSel.value = curMotivo;
+
+            fillSelect('coordinador', particionesData.coordinadores || [], 'SELECCIONA UN COORDINADOR');
+
+            // Autorizacion
+            const authSel = document.getElementById('autorizacion');
+            const curAuth = authSel.value;
+            authSel.innerHTML = '<option value="">SELECCIONA UNA AUTORIZACION</option>';
+            (particionesData.autorizaciones || []).forEach(a => {
+                const o = document.createElement('option'); o.value = a; o.textContent = a;
+                authSel.appendChild(o);
+            });
+            const otroAuthOpt = document.createElement('option');
+            otroAuthOpt.value = 'OTRO AUTORIZACION'; otroAuthOpt.textContent = 'OTRO (ESPECIFICAR)';
+            authSel.appendChild(otroAuthOpt);
+            authSel.value = curAuth;
+
+            // Accion correctiva
+            const accionSel = document.getElementById('accion_correctiva');
+            const curAccion = accionSel.value;
+            accionSel.innerHTML = '<option value="">SELECCIONA UNA ACCION</option>';
+            (particionesData.acciones_correctivas || []).forEach(ac => {
+                const o = document.createElement('option'); o.value = ac; o.textContent = ac;
+                accionSel.appendChild(o);
+            });
+            const otroAccOpt = document.createElement('option');
+            otroAccOpt.value = 'OTRO'; otroAccOpt.textContent = 'OTRO (ESPECIFICAR)';
+            accionSel.appendChild(otroAccOpt);
+            accionSel.value = curAccion;
+
+            // Filtros concentrado
+            fillSelect('filter-sucursal', particionesData.sucursales || [], 'TODAS LAS SUCURSALES');
+            fillSelect('filter-coordinador', particionesData.coordinadores || [], 'TODOS LOS COORDINADORES');
+
+            const fMotSel = document.getElementById('filter-motivo');
+            const fMotCur = fMotSel.value;
+            fMotSel.innerHTML = '<option value="">TODOS LOS MOTIVOS</option>';
+            (particionesData.motivos || []).forEach(m => {
+                const o = document.createElement('option'); o.value = m; o.textContent = m;
+                fMotSel.appendChild(o);
+            });
+            const otroFMot = document.createElement('option'); otroFMot.value = 'OTRO'; otroFMot.textContent = 'OTRO';
+            fMotSel.appendChild(otroFMot);
+            fMotSel.value = fMotCur;
+
+            const fAccSel = document.getElementById('filter-accion');
+            const fAccCur = fAccSel.value;
+            fAccSel.innerHTML = '<option value="">TODAS LAS ACCIONES</option>';
+            (particionesData.acciones_correctivas || []).forEach(ac => {
+                const o = document.createElement('option'); o.value = ac; o.textContent = ac;
+                fAccSel.appendChild(o);
+            });
+            const otroFAcc = document.createElement('option'); otroFAcc.value = 'OTRO'; otroFAcc.textContent = 'OTRO';
+            fAccSel.appendChild(otroFAcc);
+            fAccSel.value = fAccCur;
+        }
+
+        // =============================================
+        // VARIABLES GLOBALES
+        // =============================================
+        let signatureCanvas, signatureCtx, isDrawing = false;
+        let lastX = 0, lastY = 0;
+        let signatureData = null;
+        let currentCoordinador = "";
+        let isAuthenticated = false;
+        let authorizationToDelete = null;
+        let authorizationToAttend = null;
+        let isEditing = false;
+        let currentAuthorizations = [];
+        let currentFilters = {};
+        let isGroupedView = false;
+
+        // =============================================
+        // UTILIDADES DE FECHA
+        // =============================================
+        function formatDateToMexico(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseDateWithoutTimeZone(dateString) {
+            if (!dateString) return new Date();
+            const parts = dateString.split('-');
+            if (parts.length === 3) return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+            return new Date(dateString);
+        }
+
+        function formatDateForDisplay(dateString) {
+            const d = parseDateWithoutTimeZone(dateString);
+            return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+        }
+
+        function formatDateForDocument(dateString) {
+            return formatDateForDisplay(dateString);
+        }
+
+        function formatDateLong(dateString) {
+            const d = parseDateWithoutTimeZone(dateString);
+            return d.toLocaleDateString('es-MX', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            }).toUpperCase().replace(/[ÁÉÍÓÚÜ]/g, m => ({'Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ü':'U'}[m] || m));
+        }
+
+        function normalizeToUpperCase(text) {
+            if (!text) return text;
+            return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ');
+        }
+
+        function getMonthName(i) {
+            return ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO',
+                    'JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'][i];
+        }
+
+        // =============================================
+        // FOLIOS
+        // =============================================
+        async function generateNextFolio() {
+            try {
+                const snapshot = await database.ref('autorizaciones').once('value');
+                const data = snapshot.val();
+                if (!data) return '01';
+                const folios = [];
+                for (const key in data) {
+                    if (data[key].folio) {
+                        const m = data[key].folio.match(/^(\d{2})$/);
+                        if (m) folios.push(parseInt(m[1], 10));
+                    }
+                }
+                if (folios.length === 0) return '01';
+                return String(Math.max(...folios) + 1).padStart(2, '0');
+            } catch {
+                return String((Date.now() % 98) + 1).padStart(2, '0');
+            }
+        }
+
+        function sortAuthorizationsChronologically(arr) {
+            return arr.sort((a, b) => {
+                const da = parseDateWithoutTimeZone(a.fecha);
+                const db = parseDateWithoutTimeZone(b.fecha);
+                if (da.getTime() !== db.getTime()) return da - db;
+                const ma = a.folio ? a.folio.match(/^(\d+)$/) : null;
+                const mb = b.folio ? b.folio.match(/^(\d+)$/) : null;
+                return (ma ? parseInt(ma[1],10) : 0) - (mb ? parseInt(mb[1],10) : 0);
+            });
+        }
+
+        async function reassignFoliosInChronologicalOrder() {
+            try {
+                const snapshot = await database.ref('autorizaciones').once('value');
+                const data = snapshot.val();
+                if (!data) return;
+                let arr = Object.entries(data).map(([id, v]) => ({ id, ...v }));
+                arr.sort((a, b) => parseDateWithoutTimeZone(a.fecha) - parseDateWithoutTimeZone(b.fecha));
+                const updates = {};
+                arr.forEach((auth, i) => {
+                    updates[`autorizaciones/${auth.id}/folio`] = String(i + 1).padStart(2, '0');
+                });
+                await database.ref().update(updates);
+            } catch (error) {
+                console.error('Error al reasignar folios:', error);
+            }
+        }
+
+        // =============================================
+        // AUTH
+        // =============================================
+        function setCurrentDate() {
+            const now = new Date();
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('es-MX', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            }).toUpperCase().replace(/[ÁÉÍÓÚÜ]/g, m => ({'Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ü':'U'}[m] || m));
+
+            const today = formatDateToMexico(now);
+            const fechaInput = document.getElementById('fecha');
+            fechaInput.value = today;
+            fechaInput.setAttribute('readonly', 'readonly');
+
+            const fechaDesde = new Date(now);
+            fechaDesde.setDate(fechaDesde.getDate() - 30);
+            document.getElementById('filter-fecha-desde').value = formatDateToMexico(fechaDesde);
+            document.getElementById('filter-fecha-hasta').value = today;
+        }
+
+        function showAuthModal() {
+            document.getElementById('auth-modal').style.display = 'flex';
+            const needsUsername = (pendingPageId === 'visualizacion' && usuariosVisualizacionData.length > 0);
+            document.getElementById('auth-username-group').style.display = needsUsername ? 'block' : 'none';
+            document.getElementById('auth-username').value = '';
+            document.getElementById('password').value = '';
+            if (needsUsername) {
+                document.getElementById('auth-username').focus();
+            } else {
+                document.getElementById('password').focus();
+            }
+        }
+
+        function hideAuthModal() {
+            document.getElementById('auth-modal').style.display = 'none';
+            document.getElementById('password').value = '';
+            document.getElementById('auth-username').value = '';
+            document.getElementById('auth-error-alert').style.display = 'none';
+        }
+
+        function exitWithoutLogout() {
+            document.querySelector('.tab[data-page="emisor"]').click();
+            resetForm();
+            showAlert('success-alert', 'HAS SALIDO DEL CONCENTRADO. LA SESION SIGUE ACTIVA.');
+        }
+
+        document.getElementById('login-btn').addEventListener('click', function() {
+            const password = document.getElementById('password').value.trim();
+
+            // Acceso a CONCENTRADO: unicamente con la contraseña unica dluxe/
+            if (pendingPageId === 'receptor') {
+                if (password === "dluxe/") {
+                    receptorAuthenticated = true;
+                    hideAuthModal();
+                    const targetTab = document.querySelector(`.tab[data-page="receptor"]`);
+                    pendingPageId = null;
+                    if (targetTab) targetTab.click();
+                } else {
+                    const el = document.getElementById('auth-error-alert');
+                    el.textContent = 'INGRESA LA CONTRASEÑA CORRECTA';
+                    el.style.display = 'block';
+                    el.className = 'alert alert-error';
+                    document.getElementById('password').value = '';
+                }
+                return;
+            }
+
+            // Acceso a VISUALIZACIÓN con usuario y contraseña registrados (independientes de CONCENTRADO)
+            if (pendingPageId === 'visualizacion' && usuariosVisualizacionData.length > 0) {
+                const usuario = normalizeToUpperCase(document.getElementById('auth-username').value.trim());
+                const match = usuariosVisualizacionData.find(u => u.usuario === usuario && u.password === password);
+                if (match) {
+                    visualizacionAuthenticated = true;
+                    hideAuthModal();
+                    const targetTab = document.querySelector(`.tab[data-page="visualizacion"]`);
+                    pendingPageId = null;
+                    if (targetTab) targetTab.click();
+                } else {
+                    const el = document.getElementById('auth-error-alert');
+                    el.textContent = 'USUARIO O CONTRASEÑA INCORRECTOS';
+                    el.style.display = 'block';
+                    el.className = 'alert alert-error';
+                    document.getElementById('password').value = '';
+                }
+                return;
+            }
+
+            // Acceso a PARTICIONES (contraseña unica de administrador)
+            const validPasswords = ["dluxe/"];
+            if (validPasswords.includes(password)) {
+                isAuthenticated = true;
+                hideAuthModal();
+                if (pendingPageId) {
+                    const targetTab = document.querySelector(`.tab[data-page="${pendingPageId}"]`);
+                    pendingPageId = null;
+                    if (targetTab) { targetTab.click(); return; }
+                }
+                if (document.getElementById('receptor-page').classList.contains('active')) {
+                    loadAuthorizations();
+                }
+            } else {
+                const el = document.getElementById('auth-error-alert');
+                el.textContent = 'INGRESA LA CONTRASEÑA CORRECTA';
+                el.style.display = 'block';
+                el.className = 'alert alert-error';
+                document.getElementById('password').value = '';
+            }
+        });
+
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('login-btn').click();
+        });
+
+        document.getElementById('auth-username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('password').focus();
+        });
+
+        document.getElementById('logout-header-btn').addEventListener('click', exitWithoutLogout);
+
+        // =============================================
+        // NAVEGACION
+        // =============================================
+        let pendingPageId = null;
+        let receptorAuthenticated = false;
+        let visualizacionAuthenticated = false;
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const pageId = this.getAttribute('data-page');
+                if (pageId === 'particiones' && !isAuthenticated) {
+                    pendingPageId = pageId;
+                    showAuthModal();
+                    return;
+                }
+                if (pageId === 'receptor' && !receptorAuthenticated) {
+                    pendingPageId = pageId;
+                    showAuthModal();
+                    return;
+                }
+                if (pageId === 'visualizacion' && !visualizacionAuthenticated && usuariosVisualizacionData.length > 0) {
+                    pendingPageId = pageId;
+                    showAuthModal();
+                    return;
+                }
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById(`${pageId}-page`).classList.add('active');
+                if (pageId === 'receptor') loadAuthorizations();
+                if (pageId === 'visualizacion') loadVisualizacionAuthorizations();
+                if (pageId === 'particiones') renderParticionesPage();
+            });
+        });
+
+        document.getElementById('reload-particiones-btn').addEventListener('click', async function() {
+            await loadParticionesFromFirebase();
+            await loadUsuariosConcentrado();
+            await loadUsuariosVisualizacion();
+            renderParticionesPage();
+            showParticionAlert('success', 'PARTICIONES RECARGADAS DESDE FIREBASE.');
+        });
+
+        document.getElementById('btn-add-usuario-concentrado').addEventListener('click', addUsuarioConcentrado);
+        document.getElementById('btn-add-usuario-visualizacion').addEventListener('click', addUsuarioVisualizacion);
+        document.getElementById('new-usuario-concentrado').addEventListener('input', function() { this.value = normalizeToUpperCase(this.value); });
+        document.getElementById('new-password-concentrado').addEventListener('keypress', function(e) { if (e.key === 'Enter') addUsuarioConcentrado(); });
+        document.getElementById('new-usuario-concentrado').addEventListener('keypress', function(e) { if (e.key === 'Enter') document.getElementById('new-password-concentrado').focus(); });
+        document.getElementById('new-usuario-visualizacion').addEventListener('input', function() { this.value = normalizeToUpperCase(this.value); });
+        document.getElementById('new-password-visualizacion').addEventListener('keypress', function(e) { if (e.key === 'Enter') addUsuarioVisualizacion(); });
+        document.getElementById('new-usuario-visualizacion').addEventListener('keypress', function(e) { if (e.key === 'Enter') document.getElementById('new-password-visualizacion').focus(); });
+
+        document.getElementById('apply-particiones-btn').addEventListener('click', function() {
+            applyParticionesToSelects();
+            showParticionAlert('success', 'OPCIONES APLICADAS A LOS FORMULARIOS CORRECTAMENTE.');
+        });
+
+        // =============================================
+        // CANVAS FIRMA
+        // =============================================
+        function setupSignatureCanvas() {
+            signatureCanvas = document.getElementById('signature-canvas');
+            signatureCtx = signatureCanvas.getContext('2d');
+            const container = signatureCanvas.parentElement;
+            signatureCanvas.width = container.offsetWidth;
+            signatureCanvas.height = container.offsetHeight;
+            signatureCtx.strokeStyle = '#2c3e50';
+            signatureCtx.lineWidth = 2;
+            signatureCtx.lineCap = 'round';
+            signatureCtx.lineJoin = 'round';
+
+            signatureCanvas.addEventListener('mousedown', startDrawing);
+            signatureCanvas.addEventListener('mousemove', draw);
+            signatureCanvas.addEventListener('mouseup', stopDrawing);
+            signatureCanvas.addEventListener('mouseout', stopDrawing);
+            signatureCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            signatureCanvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            signatureCanvas.addEventListener('touchend', stopDrawing);
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = signatureCanvas.getBoundingClientRect();
+            const offsetX = touch.clientX - rect.left;
+            const offsetY = touch.clientY - rect.top;
+            isDrawing = true;
+            [lastX, lastY] = [offsetX, offsetY];
+            document.getElementById('signature-placeholder').style.display = 'none';
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!isDrawing) return;
+            const touch = e.touches[0];
+            const rect = signatureCanvas.getBoundingClientRect();
+            const offsetX = touch.clientX - rect.left;
+            const offsetY = touch.clientY - rect.top;
+            signatureCtx.beginPath();
+            signatureCtx.moveTo(lastX, lastY);
+            signatureCtx.lineTo(offsetX, offsetY);
+            signatureCtx.stroke();
+            [lastX, lastY] = [offsetX, offsetY];
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+            document.getElementById('signature-placeholder').style.display = 'none';
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            signatureCtx.beginPath();
+            signatureCtx.moveTo(lastX, lastY);
+            signatureCtx.lineTo(e.offsetX, e.offsetY);
+            signatureCtx.stroke();
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+        }
+
+        function stopDrawing() { isDrawing = false; }
+
+        document.getElementById('clear-signature').addEventListener('click', function() {
+            signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            signatureData = null;
+            document.getElementById('coordinador-firma').innerHTML = '<em style="text-transform: uppercase;">SE MOSTRARA EL NOMBRE DEL COORDINADOR SELECCIONADO DESPUES DE GUARDAR LA FIRMA</em>';
+            document.getElementById('signature-placeholder').style.display = 'block';
+        });
+
+        document.getElementById('save-signature').addEventListener('click', function() {
+            const emptyCanvas = document.createElement('canvas');
+            emptyCanvas.width = signatureCanvas.width;
+            emptyCanvas.height = signatureCanvas.height;
+            if (signatureCanvas.toDataURL() === emptyCanvas.toDataURL()) {
+                showAlert('error-alert', 'POR FAVOR, REALIZA UNA FIRMA ANTES DE GUARDAR.');
+                return;
+            }
+            const coordinador = document.getElementById('coordinador').value;
+            if (!coordinador) {
+                showAlert('error-alert', 'POR FAVOR, SELECCIONA UN COORDINADOR ANTES DE GUARDAR LA FIRMA.');
+                return;
+            }
+            signatureData = signatureCanvas.toDataURL();
+            currentCoordinador = coordinador;
+            document.getElementById('coordinador-firma').innerHTML = `
+                <strong style="text-transform: uppercase;">${normalizeToUpperCase(coordinador)}</strong>
+                <div style="margin-top: 0.5rem;">
+                    <img src="${signatureData}" alt="FIRMA" style="max-width: 200px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+            `;
+            showAlert('success-alert', 'FIRMA GUARDADA CORRECTAMENTE.');
+        });
+
+        // =============================================
+        // FORM EVENTS
+        // =============================================
+        document.getElementById('motivo').addEventListener('change', function() {
+            const motivo = this.value;
+            document.getElementById('otro-motivo-container').style.display = 'none';
+            document.getElementById('dias-no-checados-container').style.display = 'none';
+            if (motivo === 'OTRO') document.getElementById('otro-motivo-container').style.display = 'block';
+            else if (motivo === 'OLVIDO CHECAR EL DIA') document.getElementById('dias-no-checados-container').style.display = 'block';
+            updateAutorizacionBasedOnMotivo(motivo);
+        });
+
+        function updateAutorizacionBasedOnMotivo(motivo) {
+            const map = {
+                'OLVIDO CHECAR EL DIA': 'PAGAR LOS DIAS NO CHECADOS',
+                'BONO DE REFERIDO': 'PAGAR EL BONO DE REFERIDO',
+                'BONO DE NUEVO INGRESO': 'PAGAR EL BONO DE NUEVO INGRESO',
+                'FINIQUITO': 'CALCULAR SU FINIQUITO',
+                'VACACIONES': 'CALCULAR SUS VACACIONES',
+                'OTRO': 'OTRO AUTORIZACION'
+            };
+            if (map[motivo]) {
+                const sel = document.getElementById('autorizacion');
+                sel.value = map[motivo];
+                sel.dispatchEvent(new Event('change'));
+            }
+        }
+
+        document.getElementById('autorizacion').addEventListener('change', function() {
+            const v = this.value;
+            document.getElementById('bono-referido-container').style.display = 'none';
+            document.getElementById('bono-nuevo-ingreso-container').style.display = 'none';
+            document.getElementById('otro-autorizacion-container').style.display = 'none';
+            if (v === 'PAGAR EL BONO DE REFERIDO') document.getElementById('bono-referido-container').style.display = 'block';
+            else if (v === 'PAGAR EL BONO DE NUEVO INGRESO') document.getElementById('bono-nuevo-ingreso-container').style.display = 'block';
+            else if (v === 'OTRO AUTORIZACION') document.getElementById('otro-autorizacion-container').style.display = 'block';
+        });
+
+        document.getElementById('accion_correctiva').addEventListener('change', function() {
+            document.getElementById('otro-accion-container').style.display = this.value === 'OTRO' ? 'block' : 'none';
+        });
+
+        document.getElementById('clear-form').addEventListener('click', function() {
+            if (confirm('¿ESTAS SEGURO DE QUE QUIERES LIMPIAR TODO EL FORMULARIO?')) {
+                resetForm();
+                showAlert('success-alert', 'FORMULARIO LIMPIADO CORRECTAMENTE.');
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('authorization-form').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('folio-hidden').value = '';
+            isEditing = false;
+            signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            signatureData = null;
+            currentCoordinador = "";
+            document.getElementById('coordinador-firma').innerHTML = '<em style="text-transform: uppercase;">SE MOSTRARA EL NOMBRE DEL COORDINADOR SELECCIONADO DESPUES DE GUARDAR LA FIRMA</em>';
+            document.getElementById('signature-placeholder').style.display = 'block';
+            ['otro-motivo-container','dias-no-checados-container','bono-referido-container',
+             'bono-nuevo-ingreso-container','otro-autorizacion-container','otro-accion-container'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+            document.getElementById('submit-form').textContent = 'GUARDAR AUTORIZACION';
+            document.getElementById('fecha').value = formatDateToMexico(new Date());
+        }
+
+        function showSubmitLoading(show) {
+            const bar = document.getElementById('submit-loading-bar');
+            const text = document.getElementById('submit-loading-text');
+            const submitBtn = document.getElementById('submit-form');
+            const clearBtn = document.getElementById('clear-form');
+            if (show) {
+                bar.classList.add('active');
+                text.style.display = 'block';
+                submitBtn.disabled = true;
+                clearBtn.disabled = true;
+                submitBtn.textContent = 'ENVIANDO...';
+            } else {
+                bar.classList.remove('active');
+                text.style.display = 'none';
+                submitBtn.disabled = false;
+                clearBtn.disabled = false;
+                submitBtn.textContent = document.getElementById('edit-id').value ? 'ACTUALIZAR AUTORIZACION' : 'GUARDAR AUTORIZACION';
+            }
+        }
+
+        document.getElementById('authorization-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            if (!signatureData) {
+                showAlert('error-alert', 'POR FAVOR, GUARDA TU FIRMA ANTES DE ENVIAR LA AUTORIZACION.');
+                return;
+            }
+            const coordinador = document.getElementById('coordinador').value;
+            if (!coordinador) { showAlert('error-alert', 'POR FAVOR, SELECCIONA UN COORDINADOR.'); return; }
+
+            const fecha    = document.getElementById('fecha').value;
+            const sucursal = document.getElementById('sucursal').value;
+            const empleado = document.getElementById('empleado').value;
+            const puesto   = document.getElementById('puesto').value;
+            const motivo   = document.getElementById('motivo').value;
+            const autorizacion    = document.getElementById('autorizacion').value;
+            const accionCorrectiva = document.getElementById('accion_correctiva').value;
+            const editId   = document.getElementById('edit-id').value;
+
+            let motivoCompleto = motivo;
+            let autorizacionCompleta = autorizacion;
+            let accionCorrectivaCompleta = accionCorrectiva;
+
+            if (motivo === 'OTRO') {
+                const v = document.getElementById('otro_motivo').value;
+                if (!v) { showAlert('error-alert', 'POR FAVOR, ESPECIFICA EL MOTIVO.'); return; }
+                motivoCompleto = `OTRO: ${v}`;
+            } else if (motivo === 'OLVIDO CHECAR EL DIA') {
+                const v = document.getElementById('dias_no_checados').value;
+                if (v) motivoCompleto = `OLVIDO CHECAR EL DIA: ${v}`;
+            }
+
+            if (autorizacion === 'PAGAR EL BONO DE REFERIDO') {
+                const v = document.getElementById('detalle_bono_referido').value;
+                if (!v) { showAlert('error-alert', 'POR FAVOR, ESPECIFICA PARA QUIEN ES EL BONO DE REFERIDO.'); return; }
+                autorizacionCompleta = `PAGAR EL BONO DE REFERIDO: ${v}`;
+            } else if (autorizacion === 'PAGAR EL BONO DE NUEVO INGRESO') {
+                const v = document.getElementById('detalle_bono_nuevo_ingreso').value;
+                if (!v) { showAlert('error-alert', 'POR FAVOR, ESPECIFICA PARA QUIEN ES EL BONO DE NUEVO INGRESO.'); return; }
+                autorizacionCompleta = `PAGAR EL BONO DE NUEVO INGRESO: ${v}`;
+            } else if (autorizacion === 'OTRO AUTORIZACION') {
+                const v = document.getElementById('otro_autorizacion').value;
+                if (!v) { showAlert('error-alert', 'POR FAVOR, ESPECIFICA LA AUTORIZACION.'); return; }
+                autorizacionCompleta = `OTRO AUTORIZACION: ${v}`;
+            }
+
+            if (accionCorrectiva === 'OTRO') {
+                const v = document.getElementById('otro_accion').value;
+                if (!v) { showAlert('error-alert', 'POR FAVOR, ESPECIFICA LA ACCION CORRECTIVA.'); return; }
+                accionCorrectivaCompleta = `OTRO: ${v}`;
+            }
+
+            showSubmitLoading(true);
+
+            let folio;
+            if (editId) {
+                folio = document.getElementById('folio-hidden').value;
+            } else {
+                try { folio = await generateNextFolio(); }
+                catch { showSubmitLoading(false); showAlert('error-alert', 'ERROR AL GENERAR FOLIO. INTENTA DE NUEVO.'); return; }
+            }
+
+            const authorization = {
+                folio, fecha,
+                sucursal: normalizeToUpperCase(sucursal),
+                empleado: normalizeToUpperCase(empleado),
+                puesto:   normalizeToUpperCase(puesto),
+                motivo:   normalizeToUpperCase(motivoCompleto),
+                coordinador: normalizeToUpperCase(coordinador),
+                autorizacion: normalizeToUpperCase(autorizacionCompleta),
+                accion_correctiva: normalizeToUpperCase(accionCorrectivaCompleta),
+                atendido: false, genera_costo: false,
+                firma: signatureData,
+                timestamp: new Date().toISOString()
+            };
+
+            let promise;
+            if (editId) {
+                await database.ref('autorizaciones/' + editId).once('value', (snapshot) => {
+                    const existing = snapshot.val();
+                    if (existing) {
+                        authorization.atendido     = existing.atendido || false;
+                        authorization.genera_costo = existing.genera_costo || false;
+                        authorization.monto_costo  = existing.monto_costo;
+                        authorization.detalle_costo = existing.detalle_costo;
+                    }
+                });
+                promise = database.ref('autorizaciones/' + editId).update(authorization);
+            } else {
+                const newRef = database.ref('autorizaciones').push();
+                authorization.id = newRef.key;
+                promise = newRef.set(authorization);
+            }
+
+            promise.then(async () => {
+                await reassignFoliosInChronologicalOrder();
+                const message = editId
+                    ? 'AUTORIZACION ACTUALIZADA EXITOSAMENTE.'
+                    : `AUTORIZACION GUARDADA EXITOSAMENTE. FOLIO: ${folio}`;
+                showAlert('success-alert', message);
+                setTimeout(() => {
+                    resetForm();
+                    showSubmitLoading(false);
+                    document.getElementById('success-alert').style.display = 'none';
+                    if (editId) document.querySelector('.tab[data-page="receptor"]').click();
+                }, 3000);
+            }).catch(() => {
+                showSubmitLoading(false);
+                showAlert('error-alert', 'ERROR AL GUARDAR LA AUTORIZACION. INTENTA DE NUEVO.');
+            });
+        });
+
+        // =============================================
+        // FILTROS
+        // =============================================
+        document.getElementById('apply-filters').addEventListener('click', applyFiltersWithValidation);
+
+        function applyFiltersWithValidation() {
+            const filters = {};
+            const fechaDesde = document.getElementById('filter-fecha-desde').value;
+            const fechaHasta = document.getElementById('filter-fecha-hasta').value;
+
+            if (fechaDesde && fechaHasta) {
+                const desde = parseDateWithoutTimeZone(fechaDesde);
+                const hasta = parseDateWithoutTimeZone(fechaHasta);
+                if (desde > hasta) { showAlert('error-alert', 'LA FECHA "DESDE" NO PUEDE SER MAYOR QUE LA FECHA "HASTA".'); return; }
+                const diff = Math.ceil(Math.abs(hasta - desde) / (1000*60*60*24));
+                if (diff > 365 && !confirm(`EL RANGO ES DE ${diff} DIAS. ¿CONTINUAR?`)) return;
+            }
+
+            const setFilter = (id, key, transform) => {
+                const el = document.getElementById(id);
+                const val = el.value;
+                if (val) { filters[key] = transform ? transform(val) : val; el.classList.add('active-filter'); }
+                else el.classList.remove('active-filter');
+            };
+
+            if (fechaDesde) { filters.fechaDesde = fechaDesde; document.getElementById('filter-fecha-desde').classList.add('active-filter'); }
+            else document.getElementById('filter-fecha-desde').classList.remove('active-filter');
+            if (fechaHasta) { filters.fechaHasta = fechaHasta; document.getElementById('filter-fecha-hasta').classList.add('active-filter'); }
+            else document.getElementById('filter-fecha-hasta').classList.remove('active-filter');
+
+            setFilter('filter-coordinador', 'coordinador');
+            setFilter('filter-empleado', 'empleado');
+            setFilter('filter-sucursal', 'sucursal');
+            setFilter('filter-motivo', 'motivo', normalizeToUpperCase);
+            setFilter('filter-accion', 'accion', normalizeToUpperCase);
+            setFilter('filter-costo', 'costo');
+            setFilter('filter-atendido', 'atendido');
+
+            currentFilters = filters;
+            updateFilterCount(filters);
+            loadAuthorizations(filters);
+        }
+
+        function updateFilterCount(filters) {
+            const count = Object.keys(filters).filter(k => filters[k]).length;
+            const el = document.getElementById('filter-summary');
+            el.innerHTML = count > 0
+                ? `<span style="color:#e74c3c;font-weight:bold;">${count}</span> FILTRO(S) ACTIVO(S)`
+                : 'MOSTRANDO TODOS LOS REGISTROS';
+        }
+
+        document.getElementById('reset-all-filters').addEventListener('click', function() {
+            document.querySelectorAll('.filter-select, .filter-input, .fecha-filter').forEach(el => {
+                el.value = ''; el.classList.remove('active-filter');
+            });
+            const now = new Date();
+            const fechaDesde = new Date(now); fechaDesde.setDate(fechaDesde.getDate() - 30);
+            document.getElementById('filter-fecha-desde').value = formatDateToMexico(fechaDesde);
+            document.getElementById('filter-fecha-hasta').value = formatDateToMexico(now);
+            document.getElementById('filter-summary').innerHTML = 'MOSTRANDO TODOS LOS REGISTROS';
+            currentFilters = {};
+            loadAuthorizations();
+        });
+
+        document.getElementById('clear-fechas').addEventListener('click', function() {
+            document.getElementById('filter-fecha-desde').value = '';
+            document.getElementById('filter-fecha-hasta').value = '';
+            document.getElementById('filter-fecha-desde').classList.remove('active-filter');
+            document.getElementById('filter-fecha-hasta').classList.remove('active-filter');
+            delete currentFilters.fechaDesde;
+            delete currentFilters.fechaHasta;
+            if (Object.keys(currentFilters).length > 0) loadAuthorizations(currentFilters);
+        });
+
+        function applyDateFilter(arr, filters) {
+            if (!filters.fechaDesde && !filters.fechaHasta) return arr;
+            return arr.filter(auth => {
+                const authDate = parseDateWithoutTimeZone(auth.fecha);
+                if (filters.fechaDesde) {
+                    const d = parseDateWithoutTimeZone(filters.fechaDesde); d.setHours(0,0,0,0);
+                    if (authDate < d) return false;
+                }
+                if (filters.fechaHasta) {
+                    const h = parseDateWithoutTimeZone(filters.fechaHasta); h.setHours(23,59,59,999);
+                    if (authDate > h) return false;
+                }
+                return true;
+            });
+        }
+
+        function setupQuickFilters() {
+            const container = document.getElementById('quick-filters');
+            [
+                { name: 'HOY', days: 0 },
+                { name: 'AYER', days: -1 },
+                { name: 'ULTIMOS 7 DIAS', days: -7 },
+                { name: 'ULTIMOS 30 DIAS', days: -30 },
+                { name: 'ESTE MES', days: 'current-month' }
+            ].forEach(filter => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-secondary btn-sm';
+                btn.textContent = filter.name;
+                btn.addEventListener('click', function() {
+                    const today = new Date();
+                    let desde, hasta;
+                    if (filter.days === 'current-month') {
+                        desde = new Date(today.getFullYear(), today.getMonth(), 1);
+                        hasta = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                    } else {
+                        hasta = new Date(today);
+                        desde = new Date(today);
+                        desde.setDate(desde.getDate() + filter.days);
+                    }
+                    document.getElementById('filter-fecha-desde').value = formatDateToMexico(desde);
+                    document.getElementById('filter-fecha-hasta').value = formatDateToMexico(hasta);
+                    applyFiltersWithValidation();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        // =============================================
+        // SWITCH DE VISTA
+        // =============================================
+        document.getElementById('switch-view-btn').addEventListener('click', function() {
+            isGroupedView = !isGroupedView;
+            const tableContainer  = document.getElementById('table-container');
+            const groupedContainer = document.getElementById('grouped-view-container');
+            if (isGroupedView) {
+                this.textContent = '📋 VISTA AGRUPADA';
+                this.classList.add('active-view');
+                tableContainer.style.display  = 'none';
+                groupedContainer.style.display = 'block';
+            } else {
+                this.textContent = '📊 VISTA TABLA';
+                this.classList.remove('active-view');
+                tableContainer.style.display  = 'block';
+                groupedContainer.style.display = 'none';
+            }
+            loadAuthorizations(currentFilters);
+        });
+
+        // =============================================
+        // CARGAR AUTORIZACIONES
+        // =============================================
+        function restoreScrollPosition(x, y) {
+            // Se restaura en dos frames para asegurar que el DOM ya terminó de
+            // re-renderizarse (tabla/vista agrupada) antes de fijar el scroll.
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    window.scrollTo(x, y);
+                });
+            });
+        }
+
+        function loadAuthorizations(filters = {}) {
+            const tbody          = document.getElementById('authorizations-tbody');
+            const loadingElement = document.getElementById('loading-data');
+            const noDataElement  = document.getElementById('no-data-message');
+            const statsContainer = document.getElementById('stats-container');
+            const groupedContainer = document.getElementById('grouped-view-container');
+            const tableContainer   = document.getElementById('table-container');
+
+            // Guardamos la posicion de scroll actual para no "brincar" al inicio
+            // de la tabla cuando se recarga (VER, EDITAR, EDITAR COSTO, MARCAR
+            // ATENDIDO, ELIMINAR provocan una recarga de datos).
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
+            const hadRows = isGroupedView
+                ? groupedContainer.children.length > 0
+                : tbody.children.length > 0;
+
+            if (isGroupedView) {
+                tableContainer.style.display   = 'none';
+                groupedContainer.style.display = 'block';
+            } else {
+                tableContainer.style.display   = 'block';
+                groupedContainer.style.display = 'none';
+            }
+
+            // Si ya habia datos en pantalla, evitamos vaciar la tabla de golpe:
+            // eso colapsa la altura de la pagina y obliga al navegador a mover
+            // el scroll. Solo mostramos el mensaje "CARGANDO..." en la carga inicial.
+            if (!hadRows) {
+                tbody.innerHTML = '';
+                loadingElement.style.display = 'block';
+                groupedContainer.innerHTML   = '<div class="no-data">CARGANDO AUTORIZACIONES...</div>';
+            }
+            noDataElement.style.display   = 'none';
+            statsContainer.style.display  = 'none';
+
+            database.ref('autorizaciones').once('value', (snapshot) => {
+                const data = snapshot.val();
+                loadingElement.style.display = 'none';
+
+                if (!data) {
+                    tbody.innerHTML = '';
+                    noDataElement.style.display = 'block';
+                    groupedContainer.innerHTML  = '<div class="no-data">NO HAY AUTORIZACIONES REGISTRADAS.</div>';
+                    restoreScrollPosition(scrollX, scrollY);
+                    return;
+                }
+
+                let arr = Object.entries(data).map(([id, v]) => ({ id, ...v }));
+                arr = sortAuthorizationsChronologically(arr);
+                currentAuthorizations = arr;
+
+                // Aplicar filtros
+                let filtered = [...arr];
+                if (filters.fechaDesde || filters.fechaHasta) filtered = applyDateFilter(filtered, filters);
+                if (filters.coordinador) filtered = filtered.filter(a => a.coordinador === filters.coordinador);
+                if (filters.empleado)    filtered = filtered.filter(a => a.empleado.toLowerCase().includes(filters.empleado.toLowerCase()));
+                if (filters.sucursal)    filtered = filtered.filter(a => a.sucursal === filters.sucursal);
+                if (filters.motivo)      filtered = filtered.filter(a => {
+                    const m = a.motivo || '';
+                    return m.split(':')[0].trim() === filters.motivo || m === filters.motivo || m.includes(filters.motivo);
+                });
+                if (filters.accion)      filtered = filtered.filter(a => {
+                    const ac = a.accion_correctiva || '';
+                    return ac.split(':')[0].trim() === filters.accion || ac === filters.accion || ac.includes(filters.accion);
+                });
+                if (filters.costo === 'con-costo') filtered = filtered.filter(a => a.genera_costo === true);
+                else if (filters.costo === 'sin-costo') filtered = filtered.filter(a => !a.genera_costo);
+                if (filters.atendido === 'atendido')    filtered = filtered.filter(a => a.atendido === true);
+                else if (filters.atendido === 'no-atendido') filtered = filtered.filter(a => !a.atendido);
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '';
+                    noDataElement.style.display = 'block';
+                    groupedContainer.innerHTML  = '<div class="no-data">NO SE ENCONTRARON AUTORIZACIONES CON LOS FILTROS ACTUALES.</div>';
+                    updateStatistics([]);
+                    restoreScrollPosition(scrollX, scrollY);
+                    return;
+                }
+
+                groupedContainer.innerHTML = '';
+                updateStatistics(filtered);
+                if (isGroupedView) renderGroupedView(filtered);
+                else renderTableView(filtered);
+
+                restoreScrollPosition(scrollX, scrollY);
+            });
+        }
+
+        // =============================================
+        // VISTA TABLA
+        // =============================================
+        function renderTableView(arr) {
+            const tbody = document.getElementById('authorizations-tbody');
+            tbody.innerHTML = '';
+            arr.forEach(auth => {
+                const row = document.createElement('tr');
+                const costoDisplay = getCostoDisplay(auth, true);
+                const estadoBadge  = auth.atendido
+                    ? '<span class="attended-badge">ATENDIDO</span>'
+                    : '<span class="not-attended-badge">PENDIENTE</span>';
+                const estadoButton = auth.atendido ? '' :
+                    `<button class="attend-btn" data-id="${auth.id}" data-folio="${auth.folio}" data-empleado="${auth.empleado}">MARCAR ATENDIDO</button>`;
+                let motivoDisplay = auth.motivo;
+                if (motivoDisplay && motivoDisplay.length > 30) motivoDisplay = motivoDisplay.substring(0, 30) + '...';
+                row.innerHTML = `
+                    <td class="folio-cell">${auth.folio || 'N/A'}</td>
+                    <td>${formatDateForDisplay(auth.fecha)}</td>
+                    <td>${auth.sucursal}</td>
+                    <td>${auth.empleado}</td>
+                    <td>${auth.coordinador}</td>
+                    <td>${motivoDisplay}</td>
+                    <td id="costo-cell-${auth.id}">${costoDisplay}</td>
+                    <td class="status-cell">${estadoBadge}</td>
+                    <td class="action-cell">
+                        <button class="view-btn" data-id="${auth.id}">VER</button>
+                        <button class="edit-btn" data-id="${auth.id}">EDITAR</button>
+                        <button class="edit-costo-btn" data-id="${auth.id}" data-monto="${auth.monto_costo||''}" data-detalle="${auth.detalle_costo||''}" data-genera-costo="${auth.genera_costo||false}">EDITAR COSTO</button>
+                        ${estadoButton}
+                        <button class="delete-btn" data-id="${auth.id}" data-folio="${auth.folio}" data-empleado="${auth.empleado}">ELIMINAR</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            addTableEventListeners();
+        }
+
+        function getCostoDisplay(auth, withDetail) {
+            if (auth.genera_costo && auth.monto_costo) {
+                const fm = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(auth.monto_costo);
+                return `<div class="costo-info">
+                    <span style="color:#e74c3c;font-weight:bold;">${fm}</span>
+                    ${withDetail && auth.detalle_costo ? `<span style="font-size:0.8rem;color:#7f8c8d;">${auth.detalle_costo.substring(0,20)}${auth.detalle_costo.length > 20 ? '...' : ''}</span>` : ''}
+                </div>`;
+            }
+            return '<span style="color:#95a5a6;font-style:italic;">SIN COSTO</span>';
+        }
+
+        // =============================================
+        // VISUALIZACIÓN (SOLO LECTURA)
+        // =============================================
+        function loadVisualizacionAuthorizations() {
+            const tbody          = document.getElementById('visualizacion-tbody');
+            const loadingElement = document.getElementById('visualizacion-loading-data');
+            const noDataElement  = document.getElementById('visualizacion-no-data-message');
+
+            tbody.innerHTML = '';
+            loadingElement.style.display = 'block';
+            noDataElement.style.display  = 'none';
+
+            database.ref('autorizaciones').once('value', (snapshot) => {
+                const data = snapshot.val();
+                loadingElement.style.display = 'none';
+
+                if (!data) {
+                    noDataElement.style.display = 'block';
+                    return;
+                }
+
+                let arr = Object.entries(data).map(([id, v]) => ({ id, ...v }));
+                arr = sortAuthorizationsChronologically(arr);
+
+                if (arr.length === 0) {
+                    noDataElement.style.display = 'block';
+                    return;
+                }
+
+                renderVisualizacionTableView(arr);
+            });
+        }
+
+        function renderVisualizacionTableView(arr) {
+            const tbody = document.getElementById('visualizacion-tbody');
+            tbody.innerHTML = '';
+            arr.forEach(auth => {
+                const row = document.createElement('tr');
+                const costoDisplay = getCostoDisplay(auth, true);
+                const estadoBadge  = auth.atendido
+                    ? '<span class="attended-badge">ATENDIDO</span>'
+                    : '<span class="not-attended-badge">PENDIENTE</span>';
+                let motivoDisplay = auth.motivo;
+                if (motivoDisplay && motivoDisplay.length > 30) motivoDisplay = motivoDisplay.substring(0, 30) + '...';
+                row.innerHTML = `
+                    <td class="folio-cell">${auth.folio || 'N/A'}</td>
+                    <td>${formatDateForDisplay(auth.fecha)}</td>
+                    <td>${auth.sucursal}</td>
+                    <td>${auth.empleado}</td>
+                    <td>${auth.coordinador}</td>
+                    <td>${motivoDisplay}</td>
+                    <td>${costoDisplay}</td>
+                    <td class="status-cell">${estadoBadge}</td>
+                    <td class="action-cell">
+                        <button class="viz-view-btn" data-id="${auth.id}">VER</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            document.querySelectorAll('#visualizacion-tbody .viz-view-btn').forEach(btn =>
+                btn.addEventListener('click', function() { showDocument(this.getAttribute('data-id')); }));
+        }
+
+        // =============================================
+        // VISTA AGRUPADA — FIX PRINCIPAL
+        // =============================================
+        function renderGroupedView(arr) {
+            const container = document.getElementById('grouped-view-container');
+            container.innerHTML = '';
+
+            // Agrupar por año → mes
+            const grouped = {};
+            arr.forEach(auth => {
+                const date  = parseDateWithoutTimeZone(auth.fecha);
+                const year  = date.getFullYear();
+                const month = date.getMonth();
+                if (!grouped[year]) grouped[year] = {};
+                if (!grouped[year][month]) grouped[year][month] = [];
+                grouped[year][month].push(auth);
+            });
+
+            Object.keys(grouped).sort((a, b) => Number(a) - Number(b)).forEach(year => {
+                const yearGroup = document.createElement('div');
+                yearGroup.className = 'year-group';
+
+                // Header año — SIN collapsed: visible por defecto
+                const yearHeader = document.createElement('div');
+                yearHeader.className = 'year-header';
+
+                const totalYear = Object.values(grouped[year]).reduce((s, m) => s + m.length, 0);
+                yearHeader.innerHTML = `
+                    <span>📅 ${year} <span class="month-count-badge">${totalYear} DOC.</span></span>
+                    <span class="arrow">▼</span>
+                `;
+
+                const yearContent = document.createElement('div');
+                // SIN collapsed: visible por defecto
+                yearContent.className = 'year-content';
+                yearContent.style.paddingBottom = '0.5rem';
+
+                Object.keys(grouped[year]).sort((a, b) => Number(a) - Number(b)).forEach(month => {
+                    const monthDocs  = grouped[year][month];
+                    const monthGroup = document.createElement('div');
+                    monthGroup.className = 'month-group';
+
+                    // Header mes — SIN collapsed: visible por defecto
+                    const monthHeader = document.createElement('div');
+                    monthHeader.className = 'month-header';
+                    monthHeader.innerHTML = `
+                        <span>📆 ${getMonthName(parseInt(month))} <span class="month-count-badge">${monthDocs.length} DOC.</span></span>
+                        <span class="arrow">▼</span>
+                    `;
+
+                    const monthContent = document.createElement('div');
+                    // SIN collapsed: todos los documentos visibles por defecto
+                    monthContent.className = 'month-content';
+
+                    // Tabla con TODOS los documentos del mes
+                    const table = document.createElement('table');
+                    table.className = 'grouped-table';
+                    table.innerHTML = `
+                        <thead>
+                            <tr>
+                                <th>FOLIO</th>
+                                <th>FECHA</th>
+                                <th>SUCURSAL</th>
+                                <th>EMPLEADO</th>
+                                <th>COORDINADOR</th>
+                                <th>MOTIVO</th>
+                                <th>COSTO</th>
+                                <th>ESTADO</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    `;
+                    const tbody = table.querySelector('tbody');
+
+                    // Renderizar TODOS los documentos del mes (sin límite)
+                    monthDocs.forEach(auth => {
+                        let motivoDisplay = auth.motivo;
+                        if (motivoDisplay && motivoDisplay.length > 30)
+                            motivoDisplay = motivoDisplay.substring(0, 30) + '...';
+
+                        const estadoBadge  = auth.atendido
+                            ? '<span class="attended-badge">ATENDIDO</span>'
+                            : '<span class="not-attended-badge">PENDIENTE</span>';
+                        const estadoButton = auth.atendido ? '' :
+                            `<button class="attend-btn" data-id="${auth.id}" data-folio="${auth.folio}" data-empleado="${auth.empleado}">ATENDER</button>`;
+
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td class="folio-cell">${auth.folio || 'N/A'}</td>
+                            <td>${formatDateForDisplay(auth.fecha)}</td>
+                            <td>${auth.sucursal}</td>
+                            <td>${auth.empleado}</td>
+                            <td>${auth.coordinador}</td>
+                            <td>${motivoDisplay}</td>
+                            <td id="costo-cell-${auth.id}">${getCostoDisplay(auth, false)}</td>
+                            <td class="status-cell">${estadoBadge}</td>
+                            <td class="action-cell">
+                                <button class="view-btn" data-id="${auth.id}">VER</button>
+                                <button class="edit-btn" data-id="${auth.id}">EDITAR</button>
+                                <button class="edit-costo-btn" data-id="${auth.id}" data-monto="${auth.monto_costo||''}" data-detalle="${auth.detalle_costo||''}" data-genera-costo="${auth.genera_costo||false}">COSTO</button>
+                                ${estadoButton}
+                                <button class="delete-btn" data-id="${auth.id}" data-folio="${auth.folio}" data-empleado="${auth.empleado}">ELIMINAR</button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+
+                    monthContent.appendChild(table);
+                    monthGroup.appendChild(monthHeader);
+                    monthGroup.appendChild(monthContent);
+                    yearContent.appendChild(monthGroup);
+
+                    // Toggle mes
+                    monthHeader.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        this.classList.toggle('collapsed');
+                        monthContent.classList.toggle('collapsed');
+                    });
+                });
+
+                yearGroup.appendChild(yearHeader);
+                yearGroup.appendChild(yearContent);
+                container.appendChild(yearGroup);
+
+                // Toggle año
+                yearHeader.addEventListener('click', function() {
+                    this.classList.toggle('collapsed');
+                    yearContent.classList.toggle('collapsed');
+                });
+            });
+
+            addTableEventListeners();
+        }
+
+        // =============================================
+        // ESTADÍSTICAS
+        // =============================================
+        function updateStatistics(arr) {
+            const statsContainer = document.getElementById('stats-container');
+            if (arr.length === 0) { statsContainer.style.display = 'none'; return; }
+            statsContainer.style.display = 'flex';
+            document.getElementById('total-autorizaciones').textContent = arr.length;
+            document.getElementById('autorizaciones-con-costo').textContent = arr.filter(a => a.genera_costo && a.monto_costo).length;
+            document.getElementById('autorizaciones-atendidas').textContent = arr.filter(a => a.atendido).length;
+            const total = arr.reduce((sum, a) => sum + (a.genera_costo && a.monto_costo ? parseFloat(a.monto_costo) : 0), 0);
+            document.getElementById('total-costo').textContent = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total);
+        }
+
+        // =============================================
+        // CONTRASEÑA DE ACCIONES (EDITAR / COSTO / ATENDER / ELIMINAR)
+        // =============================================
+        const ACTION_PASSWORD = "Nom666";
+        let pendingActionCallback = null;
+
+        function requireActionPassword(callback) {
+            pendingActionCallback = callback;
+            document.getElementById('action-password-error-alert').style.display = 'none';
+            document.getElementById('action-password').value = '';
+            document.getElementById('action-password-modal').style.display = 'flex';
+            document.getElementById('action-password').focus();
+        }
+
+        function hideActionPasswordModal() {
+            document.getElementById('action-password-modal').style.display = 'none';
+            document.getElementById('action-password').value = '';
+            pendingActionCallback = null;
+        }
+
+        document.getElementById('action-password-confirm').addEventListener('click', function() {
+            const password = document.getElementById('action-password').value.trim();
+            if (password === ACTION_PASSWORD) {
+                const callback = pendingActionCallback;
+                document.getElementById('action-password-modal').style.display = 'none';
+                document.getElementById('action-password').value = '';
+                pendingActionCallback = null;
+                if (callback) callback();
+            } else {
+                const el = document.getElementById('action-password-error-alert');
+                el.textContent = 'INGRESA LA CONTRASEÑA CORRECTA';
+                el.style.display = 'block';
+                el.className = 'alert alert-error';
+                document.getElementById('action-password').value = '';
+            }
+        });
+
+        document.getElementById('action-password-cancel').addEventListener('click', hideActionPasswordModal);
+
+        document.getElementById('action-password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('action-password-confirm').click();
+        });
+
+        // =============================================
+        // EVENT LISTENERS DE TABLA
+        // =============================================
+        function addTableEventListeners() {
+            document.querySelectorAll('.view-btn').forEach(btn =>
+                btn.addEventListener('click', function() { showDocument(this.getAttribute('data-id')); }));
+            document.querySelectorAll('.edit-btn').forEach(btn =>
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    loadAuthorizationForEdit(id);
+                }));
+            document.querySelectorAll('.edit-costo-btn').forEach(btn =>
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    const monto = this.getAttribute('data-monto');
+                    const detalle = this.getAttribute('data-detalle');
+                    const generaCosto = this.getAttribute('data-genera-costo') === 'true';
+                    enableCostoEdit(id, monto, detalle, generaCosto);
+                }));
+            document.querySelectorAll('.attend-btn').forEach(btn =>
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    const folio = this.getAttribute('data-folio');
+                    const empleado = this.getAttribute('data-empleado');
+                    showAttendConfirmation(id, folio, empleado);
+                }));
+            document.querySelectorAll('.delete-btn').forEach(btn =>
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    const folio = this.getAttribute('data-folio');
+                    const empleado = this.getAttribute('data-empleado');
+                    showDeleteConfirmation(id, folio, empleado);
+                }));
+        }
+
+        // =============================================
+        // COSTO EDIT
+        // =============================================
+        function enableCostoEdit(authId, monto, detalle, generaCosto) {
+            const costoCell = document.getElementById(`costo-cell-${authId}`);
+            if (!costoCell) return;
+            costoCell.innerHTML = '';
+            const editForm = document.createElement('div');
+            editForm.className = 'costo-edit-form';
+            editForm.innerHTML = `
+                <div class="checkbox-container">
+                    <input type="checkbox" id="genera-costo-checkbox-${authId}" ${generaCosto ? 'checked' : ''}>
+                    <label for="genera-costo-checkbox-${authId}">ESTA AUTORIZACION GENERO UN COSTO</label>
+                </div>
+                <div class="costo-edit-input" id="costo-inputs-${authId}">
+                    <span style="font-weight:bold;color:#2c3e50;">$</span>
+                    <input type="number" id="monto-costo-edit-${authId}" value="${monto||''}" placeholder="MONTO" min="0" step="0.01" style="flex:1;">
+                    <input type="text" id="detalle-costo-edit-${authId}" value="${detalle||''}" placeholder="DESCRIPCION" style="flex:2;">
+                </div>
+                <div class="costo-edit-buttons">
+                    <button type="button" class="save-costo-btn" data-id="${authId}">GUARDAR</button>
+                    <button type="button" class="cancel-costo-btn" data-id="${authId}">CANCELAR</button>
+                </div>
+            `;
+            costoCell.appendChild(editForm);
+
+            const checkbox = document.getElementById(`genera-costo-checkbox-${authId}`);
+            const inputs   = document.getElementById(`costo-inputs-${authId}`);
+            const toggleFields = () => { inputs.style.display = checkbox.checked ? 'flex' : 'none'; };
+            toggleFields();
+            checkbox.addEventListener('change', toggleFields);
+
+            editForm.querySelector('.save-costo-btn').addEventListener('click', () => saveCostoEdit(authId));
+            editForm.querySelector('.cancel-costo-btn').addEventListener('click', () => cancelCostoEdit(authId, monto, detalle, generaCosto));
+            [document.getElementById(`monto-costo-edit-${authId}`), document.getElementById(`detalle-costo-edit-${authId}`)].forEach(inp => {
+                inp.addEventListener('keypress', e => { if (e.key === 'Enter') saveCostoEdit(authId); });
+            });
+        }
+
+        function saveCostoEdit(authId) {
+            const generaCosto = document.getElementById(`genera-costo-checkbox-${authId}`).checked;
+            let montoCosto = null, detalleCosto = null;
+            if (generaCosto) {
+                montoCosto   = parseFloat(document.getElementById(`monto-costo-edit-${authId}`).value);
+                detalleCosto = normalizeToUpperCase(document.getElementById(`detalle-costo-edit-${authId}`).value);
+                if (!montoCosto || montoCosto <= 0) { alert('POR FAVOR, INGRESA UN MONTO VALIDO.'); return; }
+                if (!detalleCosto) { alert('POR FAVOR, INGRESA UNA DESCRIPCION.'); return; }
+            }
+            database.ref('autorizaciones/' + authId).update({
+                genera_costo:   generaCosto,
+                monto_costo:    generaCosto ? montoCosto : null,
+                detalle_costo:  generaCosto ? detalleCosto : null
+            }).then(() => {
+                showAlert('success-alert', 'COSTO ACTUALIZADO EXITOSAMENTE.');
+                loadAuthorizations(currentFilters);
+            }).catch(() => showAlert('error-alert', 'ERROR AL ACTUALIZAR EL COSTO.'));
+        }
+
+        function cancelCostoEdit(authId, monto, detalle, generaCosto) {
+            updateCostoCellDisplay(authId, monto, detalle, generaCosto);
+        }
+
+        function updateCostoCellDisplay(authId, monto, detalle, generaCosto) {
+            const costoCell = document.getElementById(`costo-cell-${authId}`);
+            if (!costoCell) return;
+            costoCell.innerHTML = getCostoDisplay({ genera_costo: generaCosto, monto_costo: monto, detalle_costo: detalle }, true);
+        }
+
+        // =============================================
+        // CONFIRMACIONES
+        // =============================================
+        function showAttendConfirmation(authId, folio, empleado) {
+            authorizationToAttend = authId;
+            document.getElementById('attend-confirmation-text').textContent =
+                `¿MARCAR LA AUTORIZACION ${folio} DEL EMPLEADO ${empleado} COMO ATENDIDA?`;
+            document.getElementById('confirm-attend-modal').style.display = 'flex';
+        }
+
+        document.getElementById('confirm-attend').addEventListener('click', function() {
+            if (!authorizationToAttend) return;
+            database.ref('autorizaciones/' + authorizationToAttend).update({ atendido: true })
+                .then(() => {
+                    showAlert('success-alert', 'AUTORIZACION MARCADA COMO ATENDIDA.');
+                    document.getElementById('confirm-attend-modal').style.display = 'none';
+                    authorizationToAttend = null;
+                    loadAuthorizations(currentFilters);
+                }).catch(() => {
+                    showAlert('error-alert', 'ERROR AL MARCAR COMO ATENDIDA.');
+                    document.getElementById('confirm-attend-modal').style.display = 'none';
+                    authorizationToAttend = null;
+                });
+        });
+
+        document.getElementById('cancel-attend').addEventListener('click', function() {
+            document.getElementById('confirm-attend-modal').style.display = 'none';
+            authorizationToAttend = null;
+        });
+
+        function showDeleteConfirmation(authId, folio, empleado) {
+            authorizationToDelete = authId;
+            document.getElementById('delete-confirmation-text').textContent =
+                `¿ELIMINAR LA AUTORIZACION ${folio} DEL EMPLEADO ${empleado}?`;
+            document.getElementById('confirm-delete-modal').style.display = 'flex';
+        }
+
+        document.getElementById('confirm-delete').addEventListener('click', function() {
+            if (!authorizationToDelete) return;
+            database.ref('autorizaciones/' + authorizationToDelete).remove()
+                .then(async () => {
+                    await reassignFoliosInChronologicalOrder();
+                    showAlert('success-alert', 'AUTORIZACION ELIMINADA EXITOSAMENTE.');
+                    document.getElementById('confirm-delete-modal').style.display = 'none';
+                    authorizationToDelete = null;
+                    loadAuthorizations(currentFilters);
+                }).catch(() => {
+                    showAlert('error-alert', 'ERROR AL ELIMINAR.');
+                    document.getElementById('confirm-delete-modal').style.display = 'none';
+                    authorizationToDelete = null;
+                });
+        });
+
+        document.getElementById('cancel-delete').addEventListener('click', function() {
+            document.getElementById('confirm-delete-modal').style.display = 'none';
+            authorizationToDelete = null;
+        });
+
+        // =============================================
+        // EDITAR AUTORIZACIÓN
+        // =============================================
+        function loadAuthorizationForEdit(authId) {
+            database.ref('autorizaciones/' + authId).once('value', (snapshot) => {
+                const auth = snapshot.val();
+                if (!auth) { alert('NO SE ENCONTRO LA AUTORIZACION.'); return; }
+
+                document.querySelector('.tab[data-page="emisor"]').click();
+
+                document.getElementById('edit-id').value    = authId;
+                document.getElementById('folio-hidden').value = auth.folio;
+                document.getElementById('fecha').value      = auth.fecha;
+                document.getElementById('sucursal').value   = auth.sucursal;
+                document.getElementById('empleado').value   = auth.empleado;
+                document.getElementById('puesto').value     = auth.puesto;
+                document.getElementById('coordinador').value = auth.coordinador;
+
+                const parseField = (value) => {
+                    if (value && value.includes(':')) {
+                        const parts = value.split(':');
+                        return { base: parts[0].trim(), detail: parts.slice(1).join(':').trim() };
+                    }
+                    return { base: value, detail: '' };
+                };
+
+                const motivo = parseField(auth.motivo);
+                document.getElementById('motivo').value = motivo.base;
+                if (motivo.base === 'OTRO') {
+                    document.getElementById('otro_motivo').value = motivo.detail;
+                    document.getElementById('otro-motivo-container').style.display = 'block';
+                } else if (motivo.base === 'OLVIDO CHECAR EL DIA') {
+                    document.getElementById('dias_no_checados').value = motivo.detail;
+                    document.getElementById('dias-no-checados-container').style.display = 'block';
+                }
+                document.getElementById('motivo').dispatchEvent(new Event('change'));
+
+                const aut = parseField(auth.autorizacion);
+                document.getElementById('autorizacion').value = aut.base;
+                if (aut.base === 'PAGAR EL BONO DE REFERIDO') {
+                    document.getElementById('detalle_bono_referido').value = aut.detail;
+                    document.getElementById('bono-referido-container').style.display = 'block';
+                } else if (aut.base === 'PAGAR EL BONO DE NUEVO INGRESO') {
+                    document.getElementById('detalle_bono_nuevo_ingreso').value = aut.detail;
+                    document.getElementById('bono-nuevo-ingreso-container').style.display = 'block';
+                } else if (aut.base === 'OTRO AUTORIZACION') {
+                    document.getElementById('otro_autorizacion').value = aut.detail;
+                    document.getElementById('otro-autorizacion-container').style.display = 'block';
+                }
+                document.getElementById('autorizacion').dispatchEvent(new Event('change'));
+
+                const acc = parseField(auth.accion_correctiva);
+                document.getElementById('accion_correctiva').value = acc.base;
+                if (acc.base === 'OTRO') {
+                    document.getElementById('otro_accion').value = acc.detail;
+                    document.getElementById('otro-accion-container').style.display = 'block';
+                }
+                document.getElementById('accion_correctiva').dispatchEvent(new Event('change'));
+
+                if (auth.firma) {
+                    signatureData = auth.firma;
+                    currentCoordinador = auth.coordinador;
+                    const img = new Image();
+                    img.onload = function() {
+                        signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+                        signatureCtx.drawImage(img, 0, 0);
+                        document.getElementById('signature-placeholder').style.display = 'none';
+                        document.getElementById('coordinador-firma').innerHTML =
+                            `<strong>${auth.coordinador}</strong>
+                             <div style="margin-top:0.5rem;">
+                               <img src="${auth.firma}" alt="FIRMA" style="max-width:200px;border:1px solid #ddd;border-radius:4px;">
+                             </div>`;
+                    };
+                    img.src = auth.firma;
+                }
+
+                document.getElementById('submit-form').textContent = 'ACTUALIZAR AUTORIZACION';
+                isEditing = true;
+                showAlert('success-alert', 'AUTORIZACION CARGADA PARA EDICION.');
+            });
+        }
+
+        // =============================================
+        // VER DOCUMENTO
+        // =============================================
+        function showDocument(authId) {
+            database.ref('autorizaciones/' + authId).once('value', (snapshot) => {
+                const auth = snapshot.val();
+                if (!auth) { alert('NO SE ENCONTRO LA AUTORIZACION.'); return; }
+
+                const fechaFormateada = formatDateForDocument(auth.fecha);
+                const fechaLarga      = formatDateLong(auth.fecha);
+
+                document.getElementById('document-content').innerHTML = `
+                    <div style="max-width:8.5in;margin:0 auto;padding:0.5in;font-family:'Times New Roman',serif;line-height:1.5;font-size:12pt;">
+                        <div style="text-align:right;margin-bottom:1.5rem;border-bottom:2px solid #000;padding-bottom:0.5rem;">
+                            <div style="font-weight:bold;font-size:1.2rem;text-transform:uppercase;">FOLIO: ${auth.folio || 'N/A'}</div>
+                            <div style="font-size:0.9rem;text-transform:uppercase;">FECHA: ${fechaLarga}</div>
+                        </div>
+                        <div style="text-align:center;margin-bottom:2rem;">
+                            <h1 style="font-size:1.8rem;margin-bottom:0.5rem;text-transform:uppercase;">AUTORIZACION OFICIAL</h1>
+                            <div style="font-size:1.1rem;text-transform:uppercase;">SISTEMA DE COORDINADORES</div>
+                        </div>
+                        <div style="margin-bottom:2rem;">
+                            <h3 style="border-bottom:1px solid #000;padding-bottom:0.25rem;margin-bottom:1rem;text-transform:uppercase;">INFORMACION GENERAL</h3>
+                            <table style="width:100%;border-collapse:collapse;margin-bottom:1rem;">
+                                <tr><td style="width:30%;font-weight:bold;padding:5px 0;text-transform:uppercase;">SUCURSAL:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.sucursal}</td></tr>
+                                <tr><td style="font-weight:bold;padding:5px 0;text-transform:uppercase;">EMPLEADO:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.empleado}</td></tr>
+                                <tr><td style="font-weight:bold;padding:5px 0;text-transform:uppercase;">PUESTO:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.puesto}</td></tr>
+                            </table>
+                        </div>
+                        <div style="margin-bottom:2rem;">
+                            <h3 style="border-bottom:1px solid #000;padding-bottom:0.25rem;margin-bottom:1rem;text-transform:uppercase;">DETALLES DE LA AUTORIZACION</h3>
+                            <table style="width:100%;border-collapse:collapse;">
+                                <tr><td style="width:30%;font-weight:bold;padding:5px 0;text-transform:uppercase;">MOTIVO:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.motivo}</td></tr>
+                                <tr><td style="font-weight:bold;padding:5px 0;text-transform:uppercase;">AUTORIZACION PARA:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.autorizacion}</td></tr>
+                                <tr><td style="font-weight:bold;padding:5px 0;text-transform:uppercase;">ACCION CORRECTIVA:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.accion_correctiva}</td></tr>
+                            </table>
+                        </div>
+                        ${auth.genera_costo && auth.monto_costo ? `
+                        <div style="margin-bottom:2rem;border:2px solid #e74c3c;padding:1rem;background-color:#fff9f9;">
+                            <h3 style="color:#e74c3c;margin-bottom:0.5rem;border-bottom:1px solid #e74c3c;padding-bottom:0.25rem;text-transform:uppercase;">INFORMACION DE COSTO</h3>
+                            <table style="width:100%;border-collapse:collapse;">
+                                <tr><td style="width:30%;font-weight:bold;padding:5px 0;text-transform:uppercase;">MONTO:</td>
+                                    <td style="color:#e74c3c;font-weight:bold;padding:5px 0;">${new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(auth.monto_costo)}</td></tr>
+                                ${auth.detalle_costo ? `<tr><td style="font-weight:bold;padding:5px 0;text-transform:uppercase;">DESCRIPCION:</td><td style="padding:5px 0;text-transform:uppercase;">${auth.detalle_costo}</td></tr>` : ''}
+                            </table>
+                        </div>` : ''}
+                        <div style="display:flex;justify-content:space-between;margin-top:4rem;">
+                            <div style="width:48%;text-align:center;">
+                                <div style="margin-bottom:0.5rem;min-height:80px;">
+                                    <img src="${auth.firma}" alt="FIRMA DIGITAL" style="max-width:250px;max-height:80px;object-fit:contain;border:1px solid #ccc;">
+                                </div>
+                                <div style="border-top:1px solid #000;margin:0.5rem 0;"></div>
+                                <div style="font-weight:bold;text-transform:uppercase;margin-bottom:0.25rem;">${auth.coordinador}</div>
+                                <div style="font-size:0.9rem;text-transform:uppercase;">FIRMA DIGITAL DEL COORDINADOR</div>
+                            </div>
+                            <div style="width:48%;text-align:center;">
+                                <div style="margin-bottom:0.5rem;min-height:80px;"></div>
+                                <div style="border-top:1px solid #000;margin:0.5rem 0;"></div>
+                                <div style="font-weight:bold;text-transform:uppercase;margin-bottom:0.25rem;">${auth.coordinador}</div>
+                                <div style="font-size:0.9rem;text-transform:uppercase;">FIRMA FISICA DEL COORDINADOR</div>
+                            </div>
+                        </div>
+                        <div style="text-align:center;margin-top:3rem;padding-top:1rem;border-top:1px solid #000;">
+                            <div style="font-weight:bold;font-size:1.1rem;text-transform:uppercase;">FECHA DE AUTORIZACION: ${fechaFormateada}</div>
+                        </div>
+                        <div style="margin-top:2rem;padding:0.5rem;border:1px solid #000;text-align:center;background-color:#f9f9f9;">
+                            <div style="font-weight:bold;color:${auth.atendido ? '#27ae60' : '#e74c3c'};font-size:1rem;text-transform:uppercase;">
+                                ${auth.atendido ? '✅ ESTA AUTORIZACION HA SIDO ATENDIDA' : '⏳ AUTORIZACION PENDIENTE DE ATENCION'}
+                            </div>
+                            ${auth.genera_costo ? '<div style="color:#e74c3c;font-weight:bold;margin-top:0.5rem;font-size:0.9rem;text-transform:uppercase;">⚠️ ESTA AUTORIZACION GENERO UN COSTO ADICIONAL</div>' : ''}
+                        </div>
+                    </div>
+                `;
+                document.getElementById('document-modal').style.display = 'flex';
+            });
+        }
+
+        document.getElementById('close-document').addEventListener('click', function() {
+            document.getElementById('document-modal').style.display = 'none';
+        });
+
+        document.getElementById('print-document').addEventListener('click', function() {
+            const printContent = document.getElementById('document-content').innerHTML;
+            const printWindow  = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>IMPRIMIR AUTORIZACION</title>
+                    <style>
+                        @media print { @page { margin: 0.5in; size: letter; } body { margin: 0; padding: 0; } }
+                        body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000; max-width: 8.5in; margin: 0 auto; padding: 0.5in; }
+                        * { text-transform: uppercase; }
+                    </style>
+                </head>
+                <body>
+                    ${printContent}
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                                setTimeout(function() { window.close(); }, 500);
+                            }, 500);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        });
+
+        // =============================================
+        // UTILIDADES UI
+        // =============================================
+        function showAlert(alertId, message) {
+            const el = document.getElementById(alertId);
+            el.textContent = message;
+            el.style.display = 'block';
+            el.className = alertId === 'success-alert' ? 'alert alert-success' : 'alert alert-error';
+            const otherId = alertId === 'success-alert' ? 'error-alert' : 'success-alert';
+            document.getElementById(otherId).style.display = 'none';
+            setTimeout(() => { el.style.display = 'none'; }, 5000);
+        }
+
+        function setupFilterKeyboardShortcuts() {
+            document.querySelectorAll('.filter-input, .fecha-filter').forEach(input => {
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') applyFiltersWithValidation();
+                });
+            });
+        }
+
+        function setupTextNormalization() {
+            ['empleado','puesto','otro_motivo','dias_no_checados',
+             'detalle_bono_referido','detalle_bono_nuevo_ingreso','otro_autorizacion','otro_accion'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', function() {
+                    const pos  = this.selectionStart;
+                    const prev = this.value;
+                    const next = normalizeToUpperCase(this.value);
+                    if (next !== prev) {
+                        const diff = next.length - prev.length;
+                        this.value = next;
+                        this.setSelectionRange(pos + diff, pos + diff);
+                    }
+                });
+                el.addEventListener('blur', function() { this.value = normalizeToUpperCase(this.value.trim()); });
+            });
+        }
+
+        // =============================================
+        // PARTICIONES: ELIMINAR AUTORIZACIONES POR INTERVALO DE FECHAS
+        // =============================================
+        let purgeItems = [];            // resultados de la busqueda (con todos sus datos, para respaldo)
+        let purgeSelected = new Set();  // ids seleccionados
+        let purgeBusy = false;
+
+        function showPurgeAlert(type, msg) {
+            const el = document.getElementById('purge-alert');
+            el.textContent = msg;
+            el.className = 'purge-alert ' + (type === 'success' ? 'ok' : 'err');
+            clearTimeout(showPurgeAlert._t);
+            showPurgeAlert._t = setTimeout(() => { el.className = 'purge-alert'; }, 6000);
+        }
+
+        function updatePurgeUI() {
+            const n = purgeSelected.size;
+            const btn = document.getElementById('purge-delete-btn');
+            btn.textContent = `🗑 ELIMINAR SELECCIONADAS (${n})`;
+            btn.disabled = n === 0 || purgeBusy;
+            document.getElementById('purge-summary').textContent =
+                `${purgeItems.length} AUTORIZACION(ES) ENCONTRADA(S) — ${n} SELECCIONADA(S)`;
+            const all = document.getElementById('purge-select-all');
+            all.checked = purgeItems.length > 0 && n === purgeItems.length;
+            all.indeterminate = n > 0 && n < purgeItems.length;
+        }
+
+        function renderPurgeTable() {
+            const tbody = document.getElementById('purge-tbody');
+            tbody.innerHTML = '';
+            purgeItems.forEach(a => {
+                const tr = document.createElement('tr');
+                if (purgeSelected.has(a.id)) tr.classList.add('purge-selected');
+
+                const tdCheck = document.createElement('td');
+                tdCheck.style.textAlign = 'center';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = purgeSelected.has(a.id);
+                cb.addEventListener('change', () => {
+                    if (cb.checked) purgeSelected.add(a.id); else purgeSelected.delete(a.id);
+                    tr.classList.toggle('purge-selected', cb.checked);
+                    updatePurgeUI();
+                });
+                tdCheck.appendChild(cb);
+                tr.appendChild(tdCheck);
+
+                const motivo = (a.motivo || '').length > 40 ? a.motivo.substring(0, 40) + '...' : (a.motivo || '');
+                [a.folio || 'N/A', a.fecha ? formatDateForDisplay(a.fecha) : '', a.sucursal || '', a.empleado || '', motivo].forEach(txt => {
+                    const td = document.createElement('td');
+                    td.textContent = txt;
+                    tr.appendChild(td);
+                });
+
+                const tdEstado = document.createElement('td');
+                tdEstado.textContent = a.atendido ? 'ATENDIDO' : 'PENDIENTE';
+                if (!a.atendido) tdEstado.className = 'purge-badge-pend';
+                tr.appendChild(tdEstado);
+
+                tbody.appendChild(tr);
+            });
+            updatePurgeUI();
+        }
+
+        document.getElementById('purge-search-btn').addEventListener('click', async function() {
+            const desde = document.getElementById('purge-desde').value;
+            const hasta = document.getElementById('purge-hasta').value;
+
+            if (!desde && !hasta) {
+                showPurgeAlert('error', 'SELECCIONA AL MENOS UNA FECHA (DESDE O HASTA).');
+                return;
+            }
+            if (desde && hasta && desde > hasta) {
+                showPurgeAlert('error', 'LA FECHA "DESDE" NO PUEDE SER MAYOR QUE "HASTA".');
+                return;
+            }
+
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = 'BUSCANDO...';
+            try {
+                let q = database.ref('autorizaciones').orderByChild('fecha');
+                if (desde) q = q.startAt(desde);
+                if (hasta) q = q.endAt(hasta);
+                const snapshot = await q.once('value');
+
+                purgeItems = [];
+                snapshot.forEach(child => {
+                    const v = child.val();
+                    // Seguridad extra: confirmar el rango localmente (fechas YYYY-MM-DD)
+                    if (!v || !v.fecha) return;
+                    if (desde && v.fecha < desde) return;
+                    if (hasta && v.fecha > hasta) return;
+                    purgeItems.push({ id: child.key, ...v });
+                });
+                purgeItems.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '') || (a.folio || '').localeCompare(b.folio || ''));
+                purgeSelected = new Set();
+
+                document.getElementById('purge-results').style.display = 'block';
+                if (purgeItems.length === 0) {
+                    document.getElementById('purge-tbody').innerHTML = '';
+                    updatePurgeUI();
+                    showPurgeAlert('error', 'NO HAY AUTORIZACIONES EN ESE INTERVALO.');
+                } else {
+                    renderPurgeTable();
+                }
+            } catch (err) {
+                console.error('Error al buscar autorizaciones:', err);
+                showPurgeAlert('error', 'ERROR AL BUSCAR. REVISA TU CONEXION O EL LIMITE DE USO DE FIREBASE.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔍 BUSCAR AUTORIZACIONES';
+            }
+        });
+
+        document.getElementById('purge-select-all').addEventListener('change', function() {
+            purgeSelected = this.checked ? new Set(purgeItems.map(a => a.id)) : new Set();
+            renderPurgeTable();
+        });
+
+        document.getElementById('purge-delete-btn').addEventListener('click', function() {
+            const items = purgeItems.filter(a => purgeSelected.has(a.id));
+            if (items.length === 0) return;
+            const fechas = items.map(a => a.fecha).filter(Boolean).sort();
+            const pendientes = items.filter(a => !a.atendido).length;
+            document.getElementById('purge-confirm-summary').innerHTML =
+                `SE ELIMINARAN <strong>${items.length}</strong> AUTORIZACION(ES)<br>` +
+                `FECHAS: <strong>${formatDateForDisplay(fechas[0])}</strong> A <strong>${formatDateForDisplay(fechas[fechas.length - 1])}</strong><br>` +
+                (pendientes > 0
+                    ? `<span style="color:#c0392b;font-weight:700;">${pendientes} PENDIENTE(S) DE ATENDER</span>`
+                    : 'TODAS ESTAN ATENDIDAS');
+            document.getElementById('purge-confirm-text').value = '';
+            document.getElementById('purge-confirm-btn').disabled = true;
+            document.getElementById('purge-progress').style.display = 'none';
+            document.getElementById('purge-backup-check').checked = true;
+            document.getElementById('purge-confirm-modal').style.display = 'flex';
+        });
+
+        document.getElementById('purge-confirm-text').addEventListener('input', function() {
+            document.getElementById('purge-confirm-btn').disabled = normalizeToUpperCase(this.value) !== 'ELIMINAR' || purgeBusy;
+        });
+
+        document.getElementById('purge-cancel-btn').addEventListener('click', function() {
+            if (purgeBusy) return;
+            document.getElementById('purge-confirm-modal').style.display = 'none';
+        });
+
+        function downloadPurgeBackup(items) {
+            const backup = {};
+            items.forEach(a => { const { id, ...rest } = a; backup[id] = rest; });
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `respaldo-autorizaciones-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+
+        document.getElementById('purge-confirm-btn').addEventListener('click', async function() {
+            if (purgeBusy) return;
+            const items = purgeItems.filter(a => purgeSelected.has(a.id));
+            if (items.length === 0) return;
+
+            purgeBusy = true;
+            const confirmBtn = this;
+            const cancelBtn = document.getElementById('purge-cancel-btn');
+            const progress = document.getElementById('purge-progress');
+            confirmBtn.disabled = true;
+            cancelBtn.disabled = true;
+            progress.style.display = 'block';
+
+            let deleted = 0;
+            try {
+                if (document.getElementById('purge-backup-check').checked) {
+                    progress.textContent = 'GENERANDO RESPALDO...';
+                    downloadPurgeBackup(items);
+                    await new Promise(r => setTimeout(r, 600));
+                }
+
+                const BATCH = 100;
+                for (let i = 0; i < items.length; i += BATCH) {
+                    const lote = items.slice(i, i + BATCH);
+                    const updates = {};
+                    lote.forEach(a => { updates[`autorizaciones/${a.id}`] = null; });
+                    progress.textContent = `ELIMINANDO ${Math.min(i + BATCH, items.length)} DE ${items.length}...`;
+                    await database.ref().update(updates);
+
+                    deleted += lote.length;
+                    const ids = new Set(lote.map(a => a.id));
+                    purgeItems = purgeItems.filter(a => !ids.has(a.id));
+                    ids.forEach(id => purgeSelected.delete(id));
+                }
+
+                currentAuthorizations = currentAuthorizations.filter(a => !items.some(x => x.id === a.id));
+                showPurgeAlert('success', `${deleted} AUTORIZACION(ES) ELIMINADA(S) EXITOSAMENTE.`);
+            } catch (err) {
+                console.error('Error al eliminar autorizaciones:', err);
+                showPurgeAlert('error', `ERROR AL ELIMINAR (${deleted} ELIMINADA(S) ANTES DEL ERROR). REVISA TU CONEXION O EL LIMITE DE USO DE FIREBASE.`);
+            } finally {
+                purgeBusy = false;
+                cancelBtn.disabled = false;
+                document.getElementById('purge-confirm-modal').style.display = 'none';
+                if (purgeItems.length > 0) renderPurgeTable();
+                else { document.getElementById('purge-tbody').innerHTML = ''; updatePurgeUI(); }
+            }
+        });
+
+        // =============================================
+        // INICIALIZAR
+        // =============================================
+        document.addEventListener('DOMContentLoaded', async function() {
+            setCurrentDate();
+            setupSignatureCanvas();
+            setupQuickFilters();
+            setupFilterKeyboardShortcuts();
+            setupTextNormalization();
+
+            await loadParticionesFromFirebase();
+            applyParticionesToSelects();
+            await loadUsuariosConcentrado();
+            await loadUsuariosVisualizacion();
+
+            await reassignFoliosInChronologicalOrder();
+
+            if (receptorAuthenticated && document.getElementById('receptor-page').classList.contains('active')) {
+                loadAuthorizations();
+            }
+            if (visualizacionAuthenticated && document.getElementById('visualizacion-page').classList.contains('active')) {
+                loadVisualizacionAuthorizations();
+            }
+        });
+    </script>
+</body>
+</html>
